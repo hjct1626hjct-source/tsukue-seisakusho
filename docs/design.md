@@ -44,3 +44,12 @@
 - フレームワークは Next.js App Router（Route Handler で `GEMINI_API_KEY` をサーバー隔離）＋ Vanilla CSS（CSSカスタムプロパティ中心、Tailwind不使用）。
 - Gemini API は最新の `@google/genai` Interactions API（`ai.interactions.create` + `response_format: { type: "text", mime_type: "application/json", schema }`）を採用し、デフォルトモデルは `gemini-4-hydrogen` を `src/studio/ai-config.ts` の1か所に定数定義する。
 - 看板2ジャンル（横スクロール・ジャンプアクション『ぜんまい塔の郵便屋』／見下ろし型シューティング『星屑灯台の夜警団』）を各3面／4ウェーブ＋2段階ボス戦・全5版履歴つきで作り込み、質を優先する。
+
+## 7. 自由生成モード（全ジャンル対応・既存モードと共存）
+- **モード自動判定と手動切替**：お題がジャンプACT／見下ろしSTG以外の場合に「自由生成モード」を自動選択し、ウィザード上部から `自動判定` / `堅牢モード` / `自由生成モード` をいつでも切り替え可能。
+- **絵柄2案の比較選択**：採用した企画に対して、アート・サウンド担当（鳴海）が配色・線幅・背景質感・音色の異なる2案のSVGプレビューを並べて提示し、選択した方を生成コード・編集履歴・HTML書き出しへそのまま反映する。
+- **二重の静的検査 (`src/studio/custom-game-guard.ts`)**：`generateCustomGame` / `repairCustomGame` の出力HTMLに対し、サーバー側（`/api/studio`）とクライアント側（`adapter.ts`）の両方で禁止パターン（`fetch` / `XMLHttpRequest` / `WebSocket` / 外部URL・CDN / `localStorage` / `document.cookie` / `window.top` / `eval` / `new Function` / 容量上限超過 / `<canvas>`欠落）を検査し、不合格なら HTTP 200 `{ ok: false, fallback: true }` で安全に差し戻す。
+- **隔離iframe自動検証＆修復ループ (`src/studio/custom-verifier.ts`)**：生成HTMLを `<iframe sandbox="allow-scripts">` に実ロードし、`window.onerror`・`unhandledrejection`・Canvas存在/白紙単色チェック・疑似入力・`postMessage` ping/pong を実測する。エラー検出時は最大3回までテスター（犬飼）→プログラマー（瀬戸）の自動修復＆再検証を実行し、各試行をバージョン履歴へ保存する。
+- **ローカルフォールバック完成ゲーム（3ジャンル）**：APIキー未設定・タイムアウト時もリズムゲーム／落ち物マッチ3パズル／ミニ探索RPGの単体HTML（Web Audio・タッチ操作・タイトル/プレイ/リザルト/リトライ付き）が即座に動作し、付箋チャットでの改造・絵柄切替・不具合混入→自動修復の実演・Undo/Redo・HTML1ファイル書き出し・IndexedDB保持に対応する。
+- **検証済みモデル定数 (`src/studio/ai-config.ts`)**：公式 Gemini API ドキュメント（Interactions API 対応モデル一覧）で確認した `gemini-4-hydrogen` / `gemini-4-neon` / `gemini-3.8-flash` / `gemini-3.5-flash-lite` を使用。
+

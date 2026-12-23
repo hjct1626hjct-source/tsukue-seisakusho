@@ -2,28 +2,41 @@ import { runHeadlessBotSuite, type BotTestReport, type GameSpec } from "@/game-c
 import { createZenmaiVersionHistory } from "@/presets/platformer-zenmai";
 import { createHoshikuzuVersionHistory } from "@/presets/shooter-hoshikuzu";
 import { DEFAULT_GEMINI_MODEL, type GeminiModelId } from "@/studio/ai-config";
+import type {
+  ArtStyleOption,
+  CustomVerificationReport,
+  StudioMode,
+} from "@/studio/custom-types";
 import type { TeamLogEntry, TeamMemberId } from "@/studio/team";
 
 export interface ProjectVersion {
   id: string;
   label: string;
-  stageTag: "企画試作" | "ステージ構築" | "不具合混入" | "差し戻し修正" | "完成版" | "編集版";
+  stageTag: "企画試作" | "ステージ構築" | "不具合混入" | "差し戻し修正" | "完成版" | "編集版" | "自動生成" | "検証修復";
   note: string;
   authorId: TeamMemberId;
   createdAt: string;
   spec: GameSpec;
   report?: BotTestReport;
+  customHtml?: string;
+  customReport?: CustomVerificationReport;
+  artStyle?: ArtStyleOption;
 }
 
 export interface StudioProject {
   id: string;
   title: string;
+  mode?: StudioMode;
   genre: "platformer" | "shooter";
+  customGenreLabel?: string;
   isPreset: boolean;
   approved: boolean;
   approvalGate: 0 | 1 | 2 | 3; // 0:企画中, 1:実装/テスト待ち, 2:確認待ち, 3:合格押印済
   themePrompt: string;
   activeSpec: GameSpec;
+  activeCustomHtml?: string;
+  artStyle?: ArtStyleOption;
+  altArtStyle?: ArtStyleOption;
   activeVersionId: string;
   versions: ProjectVersion[];
   teamLog: TeamLogEntry[];

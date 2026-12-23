@@ -8,10 +8,16 @@ import {
 import {
   AVAILABLE_GEMINI_MODELS,
   DEFAULT_GEMINI_MODEL,
+  GEMINI_CUSTOM_GAME_TIMEOUT_MS,
   GEMINI_RATE_WINDOW_MS,
   GEMINI_TIMEOUT_MS,
   MAX_GEMINI_CALLS_PER_WINDOW,
 } from "@/studio/ai-config";
+import { validateCustomGameHtml } from "@/studio/custom-game-guard";
+import {
+  CUSTOM_GAME_HTML_JSON_SCHEMA,
+  CUSTOM_PROPOSALS_JSON_SCHEMA,
+} from "@/studio/custom-types";
 
 const callTimestamps: number[] = [];
 
@@ -45,11 +51,17 @@ const requestSchema = z.object({
     "tuneInitialSpec",
     "improveFailedSpec",
     "applyChatInstruction",
+    "proposeCustomConcepts",
+    "generateCustomGame",
+    "repairCustomGame",
   ]),
   model: z.string().optional(),
   themePrompt: z.string().max(400).optional(),
-  instruction: z.string().max(400).optional(),
+  instruction: z.string().max(500).optional(),
   proposal: z.record(z.string(), z.unknown()).optional(),
+  artStyle: z.record(z.string(), z.unknown()).optional(),
+  currentHtml: z.string().max(190_000).optional(),
+  errorLog: z.array(z.string().max(300)).max(20).optional(),
   baseSpec: z.record(z.string(), z.unknown()).optional(),
   spec: z.record(z.string(), z.unknown()).optional(),
   specSummary: z.record(z.string(), z.unknown()).optional(),
@@ -62,11 +74,27 @@ const TEAM_SYSTEM_INSTRUCTION = `あなたは小さなゲーム制作スタジ�
 「シームレス」「パワフル」「革新的」などの空疎な宣伝文句は使わず、手触り・数値・面白さの根拠を端的に返してください。
 必ず指定されたJSONスキーマのみを出力してください。`;
 
+const CUSTOM_CODE_RULES = `【絶対条件：単体HTML5ゲーム安全規約】
+- <!DOCTYPE html> から </html> まで単体ファイルで完結させること。
+- <canvas> 描画 + Web Audio 合成音（初回操作で AudioContext.resume()、ミュートボタン付き）を使うこと。
+- タイトル画面→プレイ画面→リザルト画面→リトライを必ず実装すること。
+- スマホ用タッチボタン（pointerdown / pointerup）とキーボード操作の両方を実装すること。
+- 紫〜青グラデーション、発光ネオン、ガラス風カードは禁止。必ず指定された絵柄（palette, lineWidth, texture）を使うこと。
+- 禁止事項（静的検査で即却下）：fetch / XMLHttpRequest / WebSocket / EventSource / sendBeacon / 外部URL(http/https) / <script src> / <link href> / @import / import() / localStorage / sessionStorage / indexedDB / document.cookie / window.top / top.location / parent.location / window.open / eval / new Function。`;
+
 function pickModel(requested?: string): string {
   if (requested && (AVAILABLE_GEMINI_MODELS as readonly string[]).includes(requested)) {
     return requested;
   }
   return DEFAULT_GEMINI_MODEL;
+}
+
+function resolveCustomTimeoutMs(): number {
+  const fromEnv = Number(process.env.GEMINI_CUSTOM_TIMEOUT_MS);
+  if (Number.isFinite(fromEnv) && fromEnv >= 3_000 && fromEnv <= 55_000) {
+    return Math.round(fromEnv);
+  }
+  return GEMINI_CUSTOM_GAME_TIMEOUT_MS;
 }
 
 export async function GET() {
@@ -119,6 +147,8 @@ export async function POST(req: Request) {
 
   const body = parsed.data;
   const model = pickModel(body.model);
+  const isCodeAction = body.action === "generateCustomGame" || body.action === "repairCustomGame";
+  const timeoutMs = isCodeAction ? resolveCustomTimeoutMs() : GEMINI_TIMEOUT_MS;
 
   let inputPrompt = "";
   let schema: Record<string, unknown> = PATCH_ADJUSTMENT_JSON_SCHEMA as unknown as Record<string, unknown>;
@@ -127,6 +157,28 @@ export async function POST(req: Request) {
     schema = PROPOSALS_JSON_SCHEMA as unknown as Record<string, unknown>;
     inputPrompt = `お題: 「${body.themePrompt ?? "楽しい2Dゲーム"}」
 このお題から、明確に方向性が違う3つの2Dゲーム企画案（platformer / shooter の両方を含める）と、企画(planner)・ディレクター(director)の短い一言を作成してください。`;
+  } else if (body.action === "proposeCustomConcepts") {
+    schema = CUSTOM_PROPOSALS_JSON_SCHEMA as unknown as Record<string, unknown>;
+    inputPrompt = `お題: 「${body.themePrompt ?? "ひと工夫あるミニゲーム"}」
+これは「自由生成モード（コードごと新規作成）」です。リズム・落ち物・パズル・ミニRPG・独自ルールなど、ルール・操作・勝利条件が明確に違う3案を作成してください。
+各案には controlsSummary / ruleSummary / winCondition / heroName / heroQuote / plannerNote を簡潔な日本語で入れてください。`;
+  } else if (body.action === "generateCustomGame") {
+    schema = CUSTOM_GAME_HTML_JSON_SCHEMA as unknown as Record<string, unknown>;
+    inputPrompt = `お題: 「${body.themePrompt ?? ""}」
+採用企画: ${JSON.stringify(body.proposal ?? {})}
+採用絵柄: ${JSON.stringify(body.artStyle ?? {})}
+この企画と絵柄をそのまま反映した、本当に遊べて面白い単体HTML5 Canvasゲームを \`html\` フィールドに出力してください。
+${CUSTOM_CODE_RULES}`;
+  } else if (body.action === "repairCustomGame") {
+    schema = CUSTOM_GAME_HTML_JSON_SCHEMA as unknown as Record<string, unknown>;
+    inputPrompt = `既存の単体HTMLゲームを修正・改造してください。
+改造指示: ${body.instruction ? `「${body.instruction}」` : "エラー修正と描画・起動の安定化"}
+検知エラーログ: ${JSON.stringify(body.errorLog ?? [])}
+指定絵柄（変更指示があれば優先）: ${JSON.stringify(body.artStyle ?? null)}
+現在のHTML:
+${(body.currentHtml ?? "").slice(0, 60_000)}
+修正後の完全な単体HTMLを \`html\` フィールドに出力し、\`summary\` と teamLines（tester / programmer）を返してください。
+${CUSTOM_CODE_RULES}`;
   } else if (body.action === "tuneInitialSpec") {
     inputPrompt = `お題: 「${body.themePrompt ?? ""}」
 採用案: ${JSON.stringify(body.proposal ?? {})}
@@ -146,7 +198,7 @@ export async function POST(req: Request) {
   try {
     const ai = new GoogleGenAI({
       apiKey,
-      httpOptions: { timeout: GEMINI_TIMEOUT_MS },
+      httpOptions: { timeout: timeoutMs },
     });
 
     const interaction = await Promise.race([
@@ -162,7 +214,7 @@ export async function POST(req: Request) {
         },
       }),
       new Promise<never>((_, reject) =>
-        setTimeout(() => reject(new Error("timeout")), GEMINI_TIMEOUT_MS)
+        setTimeout(() => reject(new Error("timeout")), timeoutMs)
       ),
     ]);
 
@@ -178,7 +230,7 @@ export async function POST(req: Request) {
     const parsedJson = JSON.parse(text) as Record<string, unknown>;
     const tokensUsed = interaction.usage?.total_tokens;
 
-    if (body.action === "proposeConcepts") {
+    if (body.action === "proposeConcepts" || body.action === "proposeCustomConcepts") {
       if (!Array.isArray(parsedJson.proposals) || parsedJson.proposals.length < 2) {
         return NextResponse.json({
           ok: false,
@@ -191,6 +243,30 @@ export async function POST(req: Request) {
         model,
         tokensUsed,
         data: parsedJson,
+      });
+    }
+
+    if (isCodeAction) {
+      const rawHtml = typeof parsedJson.html === "string" ? parsedJson.html : "";
+      const check = validateCustomGameHtml(rawHtml);
+      if (!check.ok) {
+        return NextResponse.json({
+          ok: false,
+          fallback: true,
+          reason: `静的検査NG: ${check.issues[0] ?? "禁止パターン検出"}`,
+          issues: check.issues,
+        });
+      }
+      return NextResponse.json({
+        ok: true,
+        model,
+        tokensUsed,
+        data: {
+          title: typeof parsedJson.title === "string" ? parsedJson.title.slice(0, 40) : "新規ゲーム",
+          summary: typeof parsedJson.summary === "string" ? parsedJson.summary.slice(0, 140) : "単体HTMLを生成",
+          html: check.html,
+          teamLines: Array.isArray(parsedJson.teamLines) ? parsedJson.teamLines.slice(0, 6) : [],
+        },
       });
     }
 

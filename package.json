@@ -1,0 +1,37 @@
+{
+  "name": "tsukue-seisakusho",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "bundle:runtime": "node scripts/bundle-runtime.mjs",
+    "predev": "node scripts/bundle-runtime.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/bundle-runtime.mjs",
+    "build": "next build",
+    "start": "next start",
+    "pretypecheck": "node scripts/bundle-runtime.mjs",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src",
+    "pretest": "node scripts/bundle-runtime.mjs",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@google/genai": "^3.12.0",
+    "next": "^16.5.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.20.0",
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.28.0",
+    "eslint": "^9.20.0",
+    "typescript": "^5.7.0",
+    "typescript-eslint": "^8.24.0",
+    "vitest": "^5.1.2"
+  }
+}

@@ -195,6 +195,68 @@ export const CUSTOM_PROPOSALS_JSON_SCHEMA = {
   required: ["proposals", "teamLines"],
 } as const;
 
+export interface CustomGameBlueprint {
+  title: string;
+  targetMinutes: number;
+  coreHook: string;
+  progressionOutline: string[];
+  enemyOrGimmickList: string[];
+  specialSkillOrSystem: string;
+  audioAndFeelPlan: string;
+}
+
+export const CUSTOM_BLUEPRINT_JSON_SCHEMA = {
+  type: "object",
+  properties: {
+    blueprint: {
+      type: "object",
+      properties: {
+        title: { type: "string" },
+        targetMinutes: { type: "number" },
+        coreHook: { type: "string" },
+        progressionOutline: {
+          type: "array",
+          minItems: 3,
+          maxItems: 5,
+          items: { type: "string" },
+        },
+        enemyOrGimmickList: {
+          type: "array",
+          minItems: 3,
+          maxItems: 6,
+          items: { type: "string" },
+        },
+        specialSkillOrSystem: { type: "string" },
+        audioAndFeelPlan: { type: "string" },
+      },
+      required: [
+        "title",
+        "targetMinutes",
+        "coreHook",
+        "progressionOutline",
+        "enemyOrGimmickList",
+        "specialSkillOrSystem",
+        "audioAndFeelPlan",
+      ],
+    },
+    teamLines: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          memberId: {
+            type: "string",
+            enum: ["director", "planner", "programmer", "level", "artsound", "tester"],
+          },
+          text: { type: "string" },
+        },
+        required: ["memberId", "text"],
+      },
+    },
+  },
+  required: ["blueprint", "teamLines"],
+} as const;
+
 export const CUSTOM_GAME_HTML_JSON_SCHEMA = {
   type: "object",
   properties: {

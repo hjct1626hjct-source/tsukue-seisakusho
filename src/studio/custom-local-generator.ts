@@ -5,6 +5,7 @@ import {
 import type {
   ArtStyleOption,
   CustomConceptProposal,
+  CustomGameBlueprint,
   CustomGenreHint,
 } from "./custom-types";
 
@@ -255,6 +256,61 @@ export function buildLocalCustomProposals(themePrompt: string): CustomConceptPro
   return ordered;
 }
 
+export function buildLocalCustomBlueprint(
+  themePrompt: string,
+  proposal: CustomConceptProposal
+): CustomGameBlueprint {
+  const kit = buildThemeWorldKit(themePrompt);
+  if (proposal.genreHint === "puzzle") {
+    return {
+      title: proposal.title,
+      targetMinutes: 3,
+      coreHook: "2個組コマ＋ホールド＋8手ごとの爆弾ブロックで連鎖を組み、レベル10を目指す",
+      progressionOutline: [
+        "Lv1〜3：基本の3つ揃えと連鎖倍率を覚える導入帯",
+        "Lv4〜6：落下速度が上がり、ホールドと爆弾ブロックで盤面整理",
+        "Lv7〜10：高難度スピード帯での大連鎖スコアアタック",
+      ],
+      enemyOrGimmickList: ["ホールド枠（C/Shift）", "爆弾ブロック（3×3消去）", "Next2先読み", "連鎖倍率ボーナス"],
+      specialSkillOrSystem: "8手ごとに出現する爆弾ブロック＆ホールド入替",
+      audioAndFeelPlan: "連鎖数に応じた音階上昇アルペジオ＋消去パーティクル＋画面揺れ",
+    };
+  }
+  if (proposal.genreHint === "rpg") {
+    return {
+      title: proposal.title,
+      targetMinutes: 3,
+      coreHook: `${kit.heroName}が3つの章（入口→要塞→決戦殿）を巡り、宝箱と必殺技で${kit.bossName}を討つ`,
+      progressionOutline: [
+        `第1章「前哨の道」：仲間NPCの助言・宝箱・${kit.keyName}で${kit.doorName}を開き次章へ`,
+        `第2章「中枢の要塞」：強化された${kit.enemyName}と中ボスを倒し、必殺技ゲージを活用`,
+        `第3章「最奥・決戦殿」：強攻撃の構えを見極めながら「${kit.bossName}」を撃破`,
+      ],
+      enemyOrGimmickList: [
+        kit.enemyName,
+        `${kit.enemyName}・隊長（中ボス）`,
+        kit.bossName,
+        `宝箱（攻撃力/最大HP強化）＆${kit.itemName}`,
+      ],
+      specialSkillOrSystem: "3回攻撃で溜まる必殺技（Space / ★必殺：2.5倍撃＋画面揺れ）",
+      audioAndFeelPlan: "Web Audio 和音効果音＋ヒットストップ＋浮遊ダメージ数値＋撃破火花",
+    };
+  }
+  return {
+    title: proposal.title,
+    targetMinutes: 2,
+    coreHook: "序奏→展開→大サビの3部構成90秒譜面と、10コンボ熱狂（FEVER ×2）を叩き切る",
+    progressionOutline: [
+      "第1楽章（序奏）：単音中心で判定ラインの手触りを掴む",
+      "第2楽章（展開）：同時押し（和音）が混ざり、コンボを伸ばす",
+      "第3楽章（大サビ）：高速連打＋熱狂（FEVER ×2）で最高得点を狙う",
+    ],
+    enemyOrGimmickList: ["単音ノーツ", "2キー同時押し和音", "熱狂FEVER（10コンボで2倍）", "リアルタイム拍子BGM"],
+    specialSkillOrSystem: "10コンボ以上で発動する熱狂FEVER（得点2倍＋演出強化）",
+    audioAndFeelPlan: "譜面と完全同期したWeb Audioベース＆メロディBGM＋ヒット火花パーティクル",
+  };
+}
+
 const SHARED_BASE_CSS = `
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
   html,body{width:100%;height:100%;overflow:hidden;font-family:"Noto Sans CJK JP","Hiragino Kaku Gothic ProN",sans-serif;user-select:none;touch-action:manipulation;}
@@ -500,27 +556,30 @@ ${buildMetaComment(meta)}
   var phase="title"; // title | playing | result
   var notes=[];
   var score=0,combo=0,maxCombo=0,perfect=0,good=0,miss=0;
-  var songTime=0,lastTs=0,songEnd=22;
+  var songTime=0,lastTs=0,songEnd=80;
   var flash=[0,0,0,0];
   var popText="",popTimer=0,popColor=PAL.ink;
-  var beatTimer=0;
+  var beatTimer=0,beatStep=0;
 
   function buildChart(){
     notes=[];
     var bpm=CFG.tempoBpm*(CFG.speedMul||1);
     var beat=60/Math.max(70,Math.min(180,bpm));
-    var step=CFG.difficulty==="hard"?beat*0.5:CFG.difficulty==="easy"?beat:beat*0.75;
+    var step=CFG.difficulty==="hard"?beat*0.5:CFG.difficulty==="easy"?beat*0.85:beat*0.65;
     songEnd=0;
     var pat=[0,1,2,3,2,1,0,2,1,3,0,3,2,0,1,2,3,2,1,0,3,1,2,0];
-    var total=CFG.difficulty==="hard"?32:CFG.difficulty==="easy"?18:24;
+    var total=CFG.difficulty==="hard"?132:CFG.difficulty==="easy"?88:112;
     for(var i=0;i<total;i++){
       var lane=pat[i%pat.length];
       var t=1.6+i*step;
       notes.push({lane:lane,time:t,hit:false,missed:false});
-      if(CFG.difficulty==="hard"&&i%4===3){
+      if(i>=Math.floor(total*0.35)&&i%6===5){
         notes.push({lane:(lane+2)%4,time:t,hit:false,missed:false});
       }
-      songEnd=t+2.2;
+      if(i>=Math.floor(total*0.7)&&i%5===2&&CFG.difficulty!=="easy"){
+        notes.push({lane:(lane+1)%4,time:t,hit:false,missed:false});
+      }
+      songEnd=t+2.5;
     }
   }
 
@@ -528,7 +587,7 @@ ${buildMetaComment(meta)}
     ensureAudio();
     buildChart();
     score=0;combo=0;maxCombo=0;perfect=0;good=0;miss=0;
-    songTime=0;beatTimer=0;popText="";popTimer=0;
+    songTime=0;beatTimer=0;beatStep=0;popText="";popTimer=0;
     phase="playing";
     beep(392,0.12,0.08,WAVE);
   }
@@ -550,15 +609,16 @@ ${buildMetaComment(meta)}
       best.hit=true;
       combo++;
       if(combo>maxCombo)maxCombo=combo;
+      var feverMul=combo>=10?2:1;
       if(bestDiff<=winPerf){
         perfect++;
-        score+=100+Math.min(100,combo*10);
-        popText="見事!";popColor=PAL.accent;
+        score+=(100+Math.min(100,combo*10))*feverMul;
+        popText=feverMul>1?"見事 ×2!":"見事!";popColor=PAL.accent;
         beep(FREQS[lane],0.16,0.11,WAVE);
       }else{
         good++;
-        score+=60+Math.min(50,combo*5);
-        popText="よし!";popColor=PAL.secondary;
+        score+=(60+Math.min(50,combo*5))*feverMul;
+        popText=feverMul>1?"よし ×2!":"よし!";popColor=PAL.secondary;
         beep(FREQS[lane]*0.98,0.12,0.08,WAVE);
       }
       popTimer=0.45;
@@ -682,9 +742,11 @@ ${buildMetaComment(meta)}
       ctx.fillStyle=PAL.surface;ctx.font="bold 14px sans-serif";
       ctx.fillText("もう一度演奏する",W/2,272);
     }
-    hudStat.textContent="SCORE "+score+" | COMBO "+combo;
+    var mv=songTime<songEnd*0.35?"序奏":songTime<songEnd*0.7?"展開":"大サビ";
+    hudStat.textContent=mv+(combo>=10?" 熱狂×2":"")+" | SCORE "+score+" | "+combo+"連";
   }
 
+  var MELODY=[261.6,293.7,329.6,392.0,440.0,392.0,329.6,293.7];
   function tick(ts){
     if(!lastTs)lastTs=ts;
     var dt=Math.min(0.05,(ts-lastTs)/1000);
@@ -696,7 +758,9 @@ ${buildMetaComment(meta)}
       beatTimer-=dt;
       if(beatTimer<=0){
         beatTimer=60/Math.max(70,CFG.tempoBpm*(CFG.speedMul||1));
-        beep(110,0.06,0.04,"triangle");
+        beep(beatStep%2===0?110:146.8,0.08,0.04,"triangle");
+        beep(MELODY[beatStep%MELODY.length],0.11,0.03,WAVE);
+        beatStep++;
       }
       for(var j=0;j<notes.length;j++){
         var n=notes[j];
@@ -773,7 +837,7 @@ ${buildMetaComment(meta)}
 <div class="wrap">
   <div class="hud">
     <span>${escHtml(meta.title)}</span>
-    <span id="hud-stat">SCORE 0 | MAX CHAIN 0</span>
+    <span id="hud-stat">LV 1 | SCORE 0 | 最大0連鎖</span>
     <div class="hud-btns">
       <button type="button" class="mini-btn" id="btn-mute">音ON</button>
       <button type="button" class="mini-btn" id="btn-restart">再開</button>
@@ -785,6 +849,7 @@ ${buildMetaComment(meta)}
     <button type="button" class="tbtn" id="tb-rot">回転</button>
     <button type="button" class="tbtn" id="tb-down">▼落下</button>
     <button type="button" class="tbtn" id="tb-right">▶</button>
+    <button type="button" class="tbtn" id="tb-hold">控(C)</button>
   </div>
 </div>
 <script>
@@ -803,11 +868,11 @@ ${buildMetaComment(meta)}
   ${SHARED_AUDIO_FN}
 
   var phase="title";
-  var grid=[],cur=null,nextPair=[0,1];
+  var grid=[],cur=null,nextPair=[0,1],holdPair=null,holdUsed=false,pieceCount=0,clearedTotal=0,level=1;
   var score=0,maxChain=0,dropAcc=0,lastTs=0,popMsg="",popTimer=0;
   var rngSeed=12345;
   function rand(){rngSeed=(rngSeed*1664525+1013904223)>>>0;return rngSeed/4294967296;}
-  function rndColor(){return Math.floor(rand()*(CFG.difficulty==="hard"?4:3));}
+  function rndColor(){return Math.floor(rand()*(CFG.difficulty==="hard"||level>=4?4:3));}
 
   function resetGrid(){
     grid=[];
@@ -816,9 +881,25 @@ ${buildMetaComment(meta)}
     }
   }
   function spawnPair(){
+    pieceCount++;
+    holdUsed=false;
     cur={x:2,y:0,c1:nextPair[0],c2:nextPair[1],rot:0};
-    nextPair=[rndColor(),rndColor()];
+    var nextIsBomb=(pieceCount%8===0);
+    nextPair=[nextIsBomb?99:rndColor(),rndColor()];
     if(grid[0][2]!==-1||grid[1][2]!==-1){phase="result";beep(196,0.28,0.08,"triangle");}
+  }
+  function doHold(){
+    if(phase!=="playing"||!cur||holdUsed)return;
+    holdUsed=true;
+    if(!holdPair){
+      holdPair=[cur.c1,cur.c2];
+      spawnPair();
+    }else{
+      var tmp=[cur.c1,cur.c2];
+      cur={x:2,y:0,c1:holdPair[0],c2:holdPair[1],rot:0};
+      holdPair=tmp;
+    }
+    beep(520,0.07,0.06,"sine");
   }
   function cellsOf(p){
     var dx=[0,1,0,-1][p.rot],dy=[-1,0,1,0][p.rot];
@@ -844,26 +925,47 @@ ${buildMetaComment(meta)}
       }
     }
   }
+  function detonateBombs(){
+    var blasted=0;
+    for(var r=0;r<ROWS;r++){
+      for(var c=0;c<COLS;c++){
+        if(grid[r][c]===99){
+          for(var dr=-1;dr<=1;dr++){
+            for(var dc=-1;dc<=1;dc++){
+              var rr=r+dr,cc=c+dc;
+              if(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS&&grid[rr][cc]!==-1){
+                grid[rr][cc]=-1;blasted++;
+              }
+            }
+          }
+        }
+      }
+    }
+    if(blasted>0){
+      score+=blasted*55;clearedTotal+=blasted;
+      popMsg="爆弾炸裂! +"+(blasted*55);popTimer=0.8;
+      beep(140,0.22,0.12,"square");
+      applyGravity();
+    }
+  }
   function resolveMatches(){
     var chain=0;
     while(true){
       var mark=[];
       for(var r=0;r<ROWS;r++){var mr=[];for(var c=0;c<COLS;c++)mr.push(false);mark.push(mr);}
       var any=false;
-      // Horizontal
       for(var r2=0;r2<ROWS;r2++){
         for(var c2=0;c2<COLS-2;c2++){
           var v=grid[r2][c2];
-          if(v!==-1&&grid[r2][c2+1]===v&&grid[r2][c2+2]===v){
+          if(v!==-1&&v!==99&&grid[r2][c2+1]===v&&grid[r2][c2+2]===v){
             mark[r2][c2]=mark[r2][c2+1]=mark[r2][c2+2]=true;any=true;
           }
         }
       }
-      // Vertical
       for(var c3=0;c3<COLS;c3++){
         for(var r3=0;r3<ROWS-2;r3++){
           var v2=grid[r3][c3];
-          if(v2!==-1&&grid[r3+1][c3]===v2&&grid[r3+2][c3]===v2){
+          if(v2!==-1&&v2!==99&&grid[r3+1][c3]===v2&&grid[r3+2][c3]===v2){
             mark[r3][c3]=mark[r3+1][c3]=mark[r3+2][c3]=true;any=true;
           }
         }
@@ -876,9 +978,11 @@ ${buildMetaComment(meta)}
           if(mark[rr][cc]){grid[rr][cc]=-1;removed++;}
         }
       }
-      score+=removed*40*chain;
+      clearedTotal+=removed;
+      level=Math.min(10,1+Math.floor(clearedTotal/12));
+      score+=removed*45*chain;
       if(chain>maxChain)maxChain=chain;
-      popMsg=chain>1?chain+"連鎖! +"+(removed*40*chain):"+"+(removed*40);
+      popMsg=chain>1?chain+"連鎖! +"+(removed*45*chain):"+"+(removed*45);
       popTimer=0.7;
       beep(340+chain*110,0.16,0.1,WAVE);
       applyGravity();
@@ -890,6 +994,7 @@ ${buildMetaComment(meta)}
       if(cs[i].y>=0&&cs[i].y<ROWS)grid[cs[i].y][cs[i].x]=cs[i].c;
     }
     applyGravity();
+    detonateBombs();
     resolveMatches();
     beep(180,0.06,0.05,"triangle");
     spawnPair();
@@ -911,26 +1016,25 @@ ${buildMetaComment(meta)}
   }
   function startGame(){
     ensureAudio();
-    score=0;maxChain=0;dropAcc=0;popMsg="";popTimer=0;
+    score=0;maxChain=0;dropAcc=0;popMsg="";popTimer=0;holdPair=null;holdUsed=false;pieceCount=0;clearedTotal=0;level=1;
     resetGrid();nextPair=[rndColor(),rndColor()];spawnPair();
     phase="playing";
     beep(440,0.12,0.08,WAVE);
   }
   function drawTile(x,y,c){
-    ctx.fillStyle=PCOL[c%PCOL.length];
+    ctx.fillStyle=c===99?PAL.hazard:PCOL[c%PCOL.length];
     ctx.strokeStyle=PAL.ink;
     ctx.lineWidth=LW;
     ctx.beginPath();
-    ctx.roundRect(x+2,y+2,CELL-4,CELL-4,6);
+    ctx.roundRect(x+2,y+2,CELL-4,CELL-4,c===99?12:6);
     ctx.fill();ctx.stroke();
     ctx.fillStyle=PAL.surface;
     ctx.font="bold 14px sans-serif";
     ctx.textAlign="center";
-    ctx.fillText(SYM[c%SYM.length],x+CELL/2,y+CELL/2+5);
+    ctx.fillText(c===99?"爆":SYM[c%SYM.length],x+CELL/2,y+CELL/2+5);
   }
   function render(){
     drawBgTexture(ctx,W,H,PAL,CFG.style.texture);
-    // Board
     ctx.fillStyle=PAL.surface+"EC";
     ctx.strokeStyle=PAL.ink;
     ctx.lineWidth=LW+0.5;
@@ -958,16 +1062,25 @@ ${buildMetaComment(meta)}
     drawTile(462,78,nextPair[1]);
     drawTile(462,116,nextPair[0]);
 
+    // Hold box
+    ctx.fillStyle=PAL.surface;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
+    ctx.beginPath();ctx.roundRect(432,184,96,118,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle=PAL.ink;ctx.font="bold 12px sans-serif";ctx.textAlign="center";
+    ctx.fillText("控え (C)",480,206);
+    if(holdPair){drawTile(462,216,holdPair[1]);drawTile(462,254,holdPair[0]);}
+
     // Guide card
     ctx.fillStyle=PAL.surface;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-    ctx.beginPath();ctx.roundRect(42,46,124,132,8);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(38,46,132,156,8);ctx.fill();ctx.stroke();
     ctx.fillStyle=PAL.ink;ctx.font="bold 12px sans-serif";ctx.textAlign="left";
-    ctx.fillText("3つ揃えて消去",56,74);
+    ctx.fillText("3つ揃えて消去",50,72);
     ctx.font="11px sans-serif";
-    ctx.fillText("← → : 移動",56,100);
-    ctx.fillText("↑ / Space : 回転",56,122);
-    ctx.fillText("↓ : 早落とし",56,144);
-    ctx.fillText("担当: "+CFG.heroName,56,166);
+    ctx.fillText("← → : 移動",50,96);
+    ctx.fillText("↑ / Space : 回転",50,116);
+    ctx.fillText("↓ : 早落とし",50,136);
+    ctx.fillText("C / Shift : 控え",50,156);
+    ctx.fillText("8手ごと「爆」出現",50,176);
+    ctx.fillText("担当: "+CFG.heroName,50,194);
 
     if(popTimer>0){
       ctx.font="bold 22px sans-serif";ctx.textAlign="center";
@@ -978,7 +1091,7 @@ ${buildMetaComment(meta)}
       ctx.beginPath();ctx.roundRect(115,120,370,175,10);ctx.fill();ctx.stroke();
       ctx.fillStyle=PAL.ink;ctx.textAlign="center";
       fitText(ctx,CFG.title,336,23,"serif");ctx.fillText(CFG.title,W/2,165);
-      ctx.font="13px sans-serif";ctx.fillText("同じ柄を縦か横に3つ揃えて連鎖！",W/2,198);
+      ctx.font="13px sans-serif";ctx.fillText("Lv1→10連鎖・控え枠＆爆弾ブロック付き",W/2,198);
       ctx.fillStyle=PAL.primary;ctx.beginPath();ctx.roundRect(190,224,220,38,6);ctx.fill();
       ctx.fillStyle=PAL.surface;ctx.font="bold 15px sans-serif";ctx.fillText("タップ / Spaceで開始",W/2,248);
     }else if(phase==="result"){
@@ -987,11 +1100,11 @@ ${buildMetaComment(meta)}
       ctx.fillStyle=PAL.primary;ctx.textAlign="center";
       ctx.font="bold 24px serif";ctx.fillText("おしまい！",W/2,164);
       ctx.fillStyle=PAL.ink;ctx.font="bold 15px monospace";
-      ctx.fillText("得点 "+score+" ／ 最大連鎖 "+maxChain,W/2,202);
+      ctx.fillText("LV "+level+" ／ 得点 "+score+" ／ "+maxChain+"連鎖",W/2,202);
       ctx.fillStyle=PAL.secondary;ctx.beginPath();ctx.roundRect(210,228,180,36,6);ctx.fill();
       ctx.fillStyle=PAL.surface;ctx.font="bold 14px sans-serif";ctx.fillText("もう一度遊ぶ",W/2,251);
     }
-    hudStat.textContent="SCORE "+score+" | MAX CHAIN "+maxChain;
+    hudStat.textContent="LV "+level+" | SCORE "+score+" | 最大"+maxChain+"連鎖";
   }
 
   function tick(ts){
@@ -1000,7 +1113,8 @@ ${buildMetaComment(meta)}
     lastTs=ts;
     if(popTimer>0)popTimer-=dt;
     if(phase==="playing"){
-      var interval=(CFG.difficulty==="hard"?0.48:CFG.difficulty==="easy"?0.95:0.7)/Math.max(0.5,CFG.speedMul||1);
+      var baseInt=CFG.difficulty==="hard"?0.46:CFG.difficulty==="easy"?0.92:0.68;
+      var interval=Math.max(0.22,(baseInt-(level-1)*0.04))/Math.max(0.5,CFG.speedMul||1);
       dropAcc+=dt;
       if(dropAcc>=interval){dropAcc=0;dropStep();}
     }
@@ -1014,6 +1128,7 @@ ${buildMetaComment(meta)}
     else if(e.code==="ArrowRight"||e.code==="KeyD"){e.preventDefault();move(1);}
     else if(e.code==="ArrowUp"||e.code==="KeyW"||e.code==="Space"){e.preventDefault();rotate();}
     else if(e.code==="ArrowDown"||e.code==="KeyS"){e.preventDefault();dropStep();}
+    else if(e.code==="KeyC"||e.code==="ShiftLeft"||e.code==="ShiftRight"){e.preventDefault();doHold();}
     else if(e.code==="KeyR"){startGame();}
   });
   canvas.addEventListener("pointerdown",function(){if(phase!=="playing")startGame();});
@@ -1021,6 +1136,7 @@ ${buildMetaComment(meta)}
   document.getElementById("tb-right").addEventListener("pointerdown",function(e){e.preventDefault();if(phase!=="playing")startGame();else move(1);});
   document.getElementById("tb-rot").addEventListener("pointerdown",function(e){e.preventDefault();if(phase!=="playing")startGame();else rotate();});
   document.getElementById("tb-down").addEventListener("pointerdown",function(e){e.preventDefault();if(phase!=="playing")startGame();else dropStep();});
+  document.getElementById("tb-hold").addEventListener("pointerdown",function(e){e.preventDefault();if(phase!=="playing")startGame();else doHold();});
   document.getElementById("btn-restart").addEventListener("click",startGame);
   document.getElementById("btn-mute").addEventListener("click",function(){ensureAudio();muted=!muted;this.textContent=muted?"音OFF":"音ON";});
   resetGrid();
@@ -1050,6 +1166,7 @@ body{background:${p.bg};color:${p.ink};}
 canvas{border:${meta.style.lineWidth}px solid ${p.ink};background:${p.surface};}
 .tbtn{background:${p.surface};color:${p.ink};border:${meta.style.lineWidth}px solid ${p.ink};}
 .tbtn.on{background:${p.primary};color:${p.surface};}
+.tbtn.skill{background:${p.accent};color:${p.ink};}
 </style>
 </head>
 <body>
@@ -1057,7 +1174,7 @@ ${buildMetaComment(meta)}
 <div class="wrap">
   <div class="hud">
     <span>${escHtml(meta.title)}</span>
-    <span id="hud-stat">HP 12/12 | LV 1 | 鍵 0</span>
+    <span id="hud-stat">1章 | HP 16/16 | LV 1 | 技0%</span>
     <div class="hud-btns">
       <button type="button" class="mini-btn" id="btn-mute">音ON</button>
       <button type="button" class="mini-btn" id="btn-restart">再開</button>
@@ -1069,6 +1186,7 @@ ${buildMetaComment(meta)}
     <button type="button" class="tbtn" id="tb-u">▲</button>
     <button type="button" class="tbtn" id="tb-d">▼</button>
     <button type="button" class="tbtn" id="tb-r">▶</button>
+    <button type="button" class="tbtn skill" id="tb-sk">★必殺</button>
   </div>
 </div>
 <script>
@@ -1080,70 +1198,115 @@ ${buildMetaComment(meta)}
   var canvas=document.getElementById("c");
   var ctx=canvas.getContext("2d");
   var hudStat=document.getElementById("hud-stat");
-  var W=600,H=420,TILE=44,COLS=11,ROWS=7,OX=58,OY=34;
+  var W=600,H=420,TILE=42,COLS=11,ROWS=7,OX=69,OY=38;
   ${SHARED_TEXTURE_FN}
   ${SHARED_AUDIO_FN}
 
   var KIT=CFG.worldKit||{heroName:CFG.heroName,enemyName:"番兵",bossName:"主",itemName:"薬草",itemShort:"草",keyName:"鍵",doorName:"扉",startMsg:CFG.heroName+"の探索が始まった！",victoryMsg:"討伐に成功した！",defeatMsg:"力尽きてしまった…",mapVariant:0};
-  // 0:floor 1:wall 2:door 3:item 4:key 5:enemy 6:boss
-  var MAP_VARIANTS=[
-    [
-      "11111111111",
-      "1P0010300B1",
-      "10501050101",
-      "10002000101",
-      "11011101101",
-      "14000005031",
-      "11111111111"
-    ],
-    [
-      "11111111111",
-      "1P0500130B1",
-      "10110110201",
-      "10030500101",
-      "11101101101",
-      "14000050001",
-      "11111111111"
-    ],
-    [
-      "11111111111",
-      "1P0001030B1",
-      "11050205101",
-      "13001100101",
-      "10100050001",
-      "14001003101",
-      "11111111111"
-    ]
+  // 0:floor 1:wall 2:door 3:item 4:key 5:enemy 6:boss 7:chest 8:npc 9:nextStairs
+  var CHAPTERS=[
+    {
+      name:"第1章：前哨の道",
+      map:[
+        "11111111111",
+        "1P8010703N1",
+        "10501050201",
+        "10000010101",
+        "11011010101",
+        "14050000531",
+        "11111111111"
+      ]
+    },
+    {
+      name:"第2章：中枢要塞",
+      map:[
+        "11111111111",
+        "1P0513070N1",
+        "10101011201",
+        "17050050101",
+        "11101110101",
+        "14003005031",
+        "11111111111"
+      ]
+    },
+    {
+      name:"第3章：最奥・決戦殿",
+      map:[
+        "11111111111",
+        "1P0710300B1",
+        "10501050101",
+        "10002000101",
+        "11011101101",
+        "14030507031",
+        "11111111111"
+      ]
+    }
   ];
-  var BASE_MAP=MAP_VARIANTS[(KIT.mapVariant||0)%MAP_VARIANTS.length];
-  var phase="title";
-  var map=[],player={x:1,y:1,hp:12,maxHp:12,atk:4,lv:1,exp:0,keys:0};
-  var msg=KIT.keyName+"を拾って"+KIT.bossName+"へ挑もう！";
-  var bossHp=16,enemyHps={};
 
-  function startGame(){
-    ensureAudio();
+  var phase="title",chapterIdx=0,map=[],enemyHps={},bossHp=28,bossCharge=0;
+  var player={x:1,y:1,hp:16,maxHp:16,atk:5,lv:1,exp:0,keys:0,skill:0,skillArmed:false,score:0};
+  var msg=KIT.keyName+"と宝箱を集め、3つの章を突破しよう！";
+  var shake=0,popups=[],sparks=[];
+
+  function addPopup(gx,gy,txt,col){
+    popups.push({x:OX+gx*TILE+TILE/2,y:OY+gy*TILE+10,txt:txt,col:col||PAL.ink,t:1.0});
+  }
+  function addSparks(gx,gy,col){
+    var cx=OX+gx*TILE+TILE/2,cy=OY+gy*TILE+TILE/2;
+    for(var i=0;i<10;i++){
+      var a=Math.PI*2*(i/10);
+      sparks.push({x:cx,y:cy,vx:Math.cos(a)*(35+Math.random()*50),vy:Math.sin(a)*(35+Math.random()*50),col:col||PAL.accent,t:0.45});
+    }
+  }
+
+  function loadChapter(idx){
+    chapterIdx=idx;
     map=[];enemyHps={};
-    bossHp=CFG.difficulty==="hard"?22:CFG.difficulty==="easy"?11:16;
-    player={x:1,y:1,hp:CFG.difficulty==="easy"?16:12,maxHp:CFG.difficulty==="easy"?16:12,atk:4,lv:1,exp:0,keys:0};
+    var chMap=CHAPTERS[idx].map;
+    var baseEnemyHp=8+idx*4+(CFG.difficulty==="hard"?3:0);
     for(var r=0;r<ROWS;r++){
       var row=[];
       for(var c=0;c<COLS;c++){
-        var ch=BASE_MAP[r][c];
+        var ch=chMap[r][c];
         if(ch==="P"){player.x=c;player.y=r;row.push(0);}
         else if(ch==="1")row.push(1);
         else if(ch==="2")row.push(2);
         else if(ch==="3")row.push(3);
         else if(ch==="4")row.push(4);
-        else if(ch==="5"){row.push(5);enemyHps[c+","+r]=7;}
-        else if(ch==="B")row.push(6);
+        else if(ch==="5"){row.push(5);enemyHps[c+","+r]=baseEnemyHp;}
+        else if(ch==="B"){row.push(6);bossHp=CFG.difficulty==="hard"?36:CFG.difficulty==="easy"?22:28;bossCharge=0;}
+        else if(ch==="7")row.push(7);
+        else if(ch==="8")row.push(8);
+        else if(ch==="N")row.push(9);
         else row.push(0);
       }
       map.push(row);
     }
-    msg=KIT.startMsg;
+  }
+
+  function startGame(){
+    ensureAudio();
+    var startHp=CFG.difficulty==="easy"?22:16;
+    player={x:1,y:1,hp:startHp,maxHp:startHp,atk:5,lv:1,exp:0,keys:0,skill:34,skillArmed:false,score:0};
+    popups=[];sparks=[];shake=0;
+    loadChapter(0);
+    msg=CHAPTERS[0].name+" — "+KIT.startMsg;
     phase="playing";
     beep(392,0.12,0.08,WAVE);
+    render();
+  }
+
+  function toggleSkill(){
+    ensureAudio();
+    if(phase!=="playing"){startGame();return;}
+    if(player.skill>=100){
+      player.skillArmed=!player.skillArmed;
+      msg=player.skillArmed?"★必殺技を構えた！次の敵に2.5倍撃！":"★必殺技の構えを解いた。";
+      beep(player.skillArmed?660:330,0.09,0.08,WAVE);
+    }else{
+      msg="必殺ゲージが足りない（現在 "+player.skill+"%・敵に攻撃で溜まる）";
+      beep(180,0.06,0.04,"triangle");
+    }
     render();
   }
 
@@ -1154,52 +1317,86 @@ ${buildMetaComment(meta)}
     if(ny<0||ny>=ROWS||nx<0||nx>=COLS)return;
     var cell=map[ny][nx];
     if(cell===1){msg="壁で行き止まりだ。";beep(120,0.04,0.03,"triangle");render();return;}
+    if(cell===8){
+      msg="仲間「"+KIT.bossName+"の強攻撃の構えを見たら、必殺技や"+KIT.itemName+"で備えよう！」";
+      beep(440,0.08,0.06,"sine");render();return;
+    }
+    if(cell===7){
+      map[ny][nx]=0;player.atk+=2;player.maxHp+=3;player.hp=Math.min(player.maxHp,player.hp+4);
+      player.skill=Math.min(100,player.skill+35);player.score+=150;
+      addPopup(nx,ny,"ATK+2!",PAL.accent);addSparks(nx,ny,PAL.accent);
+      msg="宝箱！ 攻撃力+2・最大HP+3・必殺+35%！";
+      beep(587,0.12,0.08,WAVE);setTimeout(function(){beep(784,0.14,0.08,WAVE);},80);
+    }
     if(cell===2){
       if(player.keys>0){
-        player.keys--;map[ny][nx]=0;
+        player.keys--;map[ny][nx]=0;player.score+=100;
+        addSparks(nx,ny,PAL.accent);
         msg=KIT.keyName+"で"+KIT.doorName+"を開けた！";beep(587,0.14,0.09,WAVE);
       }else{
-        msg=KIT.doorName+"は施錠されている。先に"+KIT.keyName+"を探そう。";beep(160,0.08,0.05,"square");
+        msg=KIT.doorName+"は施錠中。先に"+KIT.keyName+"を探そう。";beep(160,0.08,0.05,"square");
         render();return;
       }
     }
     if(cell===3){
-      map[ny][nx]=0;player.hp=Math.min(player.maxHp,player.hp+6);
-      msg=KIT.itemName+"でHPが6回復した！";beep(523,0.12,0.08,"sine");
+      map[ny][nx]=0;player.hp=Math.min(player.maxHp,player.hp+8);player.score+=60;
+      addPopup(nx,ny,"+8HP","#2E6F4E");
+      msg=KIT.itemName+"でHPが8回復した！";beep(523,0.12,0.08,"sine");
     }
     if(cell===4){
-      map[ny][nx]=0;player.keys++;
+      map[ny][nx]=0;player.keys++;player.score+=100;
+      addPopup(nx,ny,"鍵+1",PAL.accent);
       msg=KIT.keyName+"を手に入れた！";beep(659,0.15,0.09,WAVE);
+    }
+    if(cell===9){
+      player.score+=250;
+      var nextIdx=chapterIdx+1;
+      if(nextIdx<CHAPTERS.length){
+        loadChapter(nextIdx);
+        msg=CHAPTERS[nextIdx].name+"へ進んだ！ 敵が強くなっているぞ。";
+        beep(523,0.12,0.08,WAVE);setTimeout(function(){beep(659,0.15,0.08,WAVE);},100);
+        render();return;
+      }
     }
     if(cell===5){
       var k=nx+","+ny;
-      enemyHps[k]=(enemyHps[k]||7)-player.atk;
+      var dmgOut=player.skillArmed?Math.round(player.atk*2.5):player.atk;
+      if(player.skillArmed){player.skill=0;player.skillArmed=false;shake=7;}
+      else{player.skill=Math.min(100,player.skill+34);}
+      enemyHps[k]=(enemyHps[k]||10)-dmgOut;
+      addPopup(nx,ny,"-"+dmgOut,PAL.hazard);addSparks(nx,ny,PAL.hazard);
       beep(240,0.08,0.08,"square");
       if(enemyHps[k]<=0){
-        map[ny][nx]=0;player.exp+=5;
-        msg=KIT.enemyName+"を退けた！（経験値+5）";
-        if(player.exp>=10){player.exp=0;player.lv++;player.atk+=2;player.maxHp+=4;player.hp=player.maxHp;msg="レベルアップ！ LV"+player.lv+" になった！";beep(660,0.2,0.1,WAVE);}
+        map[ny][nx]=0;player.exp+=6;player.score+=180;
+        msg=KIT.enemyName+"を撃破！（経験値+6）";
+        if(player.exp>=10){player.exp-=10;player.lv++;player.atk+=2;player.maxHp+=5;player.hp=player.maxHp;addPopup(player.x,player.y,"LV UP!",PAL.primary);msg="レベルアップ！ LV"+player.lv+"（攻撃+2・全回復）";beep(660,0.2,0.1,WAVE);}
       }else{
-        var dmg=CFG.difficulty==="hard"?3:2;
-        player.hp-=dmg;
-        msg=KIT.enemyName+"に"+player.atk+"ダメージ！ 反撃で"+dmg+"受けた。";
+        var dmg=(CFG.difficulty==="hard"?3:2)+chapterIdx;
+        player.hp-=dmg;shake=4;
+        msg=KIT.enemyName+"に"+dmgOut+"（残"+enemyHps[k]+"）！ 反撃"+dmg+"！";
         if(player.hp<=0){player.hp=0;phase="gameover";msg=KIT.defeatMsg;beep(150,0.3,0.1,"triangle");}
         render();return;
       }
     }
     if(cell===6){
-      bossHp-=player.atk;
+      var bOut=player.skillArmed?Math.round(player.atk*2.5):player.atk;
+      if(player.skillArmed){player.skill=0;player.skillArmed=false;shake=9;}
+      else{player.skill=Math.min(100,player.skill+34);}
+      bossHp-=bOut;
+      addPopup(nx,ny,"-"+bOut,PAL.hazard);addSparks(nx,ny,PAL.hazard);
       beep(200,0.12,0.1,"square");
       if(bossHp<=0){
-        map[ny][nx]=0;phase="victory";
+        map[ny][nx]=0;player.score+=800;phase="victory";
         msg=KIT.victoryMsg;
-        beep(523,0.16,0.1,WAVE);
-        setTimeout(function(){beep(659,0.18,0.1,WAVE);},120);
-        setTimeout(function(){beep(784,0.28,0.1,WAVE);},250);
+        beep(523,0.16,0.1,WAVE);setTimeout(function(){beep(659,0.18,0.1,WAVE);},120);setTimeout(function(){beep(784,0.28,0.1,WAVE);},250);
       }else{
-        var bdmg=CFG.difficulty==="hard"?4:CFG.difficulty==="easy"?2:3;
+        bossCharge++;
+        var baseB=CFG.difficulty==="hard"?4:CFG.difficulty==="easy"?2:3;
+        var bdmg=bossCharge>=3?(baseB+3):baseB;
+        if(bossCharge>=3){bossCharge=0;shake=8;}
         player.hp-=bdmg;
-        msg=KIT.bossName+"に"+player.atk+"（残りHP"+bossHp+"）！ 反撃"+bdmg+"！";
+        var warn=bossCharge===2?" 【次ターン強攻撃の構え！】":"";
+        msg=KIT.bossName+"に"+bOut+"（残"+bossHp+"）！ 反撃"+bdmg+warn;
         if(player.hp<=0){player.hp=0;phase="gameover";msg=KIT.defeatMsg;}
         render();return;
       }
@@ -1209,76 +1406,127 @@ ${buildMetaComment(meta)}
   }
 
   function render(){
+    ctx.save();
+    if(shake>0.2){ctx.translate((Math.random()-0.5)*shake,(Math.random()-0.5)*shake);}
     drawBgTexture(ctx,W,H,PAL,CFG.style.texture);
+
+    // Chapter banner
+    ctx.fillStyle=PAL.ink;ctx.font="bold 12px sans-serif";ctx.textAlign="left";
+    ctx.fillText(CHAPTERS[chapterIdx].name+"  /  ATK "+player.atk+"  /  SCORE "+player.score,OX,24);
+
     if(map.length===ROWS){
       for(var r=0;r<ROWS;r++){
         for(var c=0;c<COLS;c++){
           var tx=OX+c*TILE,ty=OY+r*TILE,cell=map[r][c];
           ctx.fillStyle=cell===1?PAL.secondary:PAL.surface;
-          ctx.strokeStyle=PAL.ink+"55";
-          ctx.lineWidth=1;
-          ctx.fillRect(tx,ty,TILE,TILE);
-          ctx.strokeRect(tx,ty,TILE,TILE);
+          ctx.strokeStyle=PAL.ink+"55";ctx.lineWidth=1;
+          ctx.fillRect(tx,ty,TILE,TILE);ctx.strokeRect(tx,ty,TILE,TILE);
           if(cell===1){
-            ctx.fillStyle=PAL.ink+"28";
-            ctx.fillRect(tx+4,ty+4,TILE-8,TILE-12);
+            ctx.fillStyle=PAL.ink+"28";ctx.fillRect(tx+4,ty+4,TILE-8,TILE-10);
           }else if(cell===2){
             ctx.fillStyle=PAL.accent;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-            ctx.fillRect(tx+6,ty+6,TILE-12,TILE-12);ctx.strokeRect(tx+6,ty+6,TILE-12,TILE-12);
-            ctx.fillStyle=PAL.ink;ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.doorName.slice(0,2),tx+22,ty+27);
+            ctx.fillRect(tx+5,ty+5,TILE-10,TILE-10);ctx.strokeRect(tx+5,ty+5,TILE-10,TILE-10);
+            ctx.fillStyle=PAL.ink;ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.doorName.slice(0,2),tx+21,ty+25);
           }else if(cell===3){
-            ctx.fillStyle="#2E6F4E";ctx.beginPath();ctx.arc(tx+22,ty+22,11,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle="#FAF7F0";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.itemShort||"薬",tx+22,ty+26);
+            ctx.fillStyle="#2E6F4E";ctx.beginPath();ctx.arc(tx+21,ty+21,10,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle="#FAF7F0";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.itemShort||"薬",tx+21,ty+25);
           }else if(cell===4){
             ctx.fillStyle=PAL.accent;ctx.strokeStyle=PAL.ink;ctx.lineWidth=1.8;
-            ctx.beginPath();ctx.arc(tx+18,ty+22,7,0,Math.PI*2);ctx.fill();ctx.stroke();
-            ctx.fillRect(tx+24,ty+20,10,4);
+            ctx.beginPath();ctx.arc(tx+17,ty+21,6.5,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.fillRect(tx+23,ty+19,10,4);
+          }else if(cell===7){
+            ctx.fillStyle=PAL.accent;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
+            ctx.fillRect(tx+8,ty+11,TILE-16,TILE-18);ctx.strokeRect(tx+8,ty+11,TILE-16,TILE-18);
+            ctx.fillStyle=PAL.ink;ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("宝",tx+21,ty+26);
+          }else if(cell===8){
+            ctx.fillStyle=PAL.secondary;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
+            ctx.beginPath();ctx.arc(tx+21,ty+21,11,0,Math.PI*2);ctx.fill();ctx.stroke();
+            ctx.fillStyle=PAL.surface;ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("仲",tx+21,ty+25);
+          }else if(cell===9){
+            ctx.fillStyle=PAL.primary;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
+            ctx.beginPath();ctx.roundRect(tx+6,ty+6,TILE-12,TILE-12,5);ctx.fill();ctx.stroke();
+            ctx.fillStyle=PAL.surface;ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText("次へ",tx+21,ty+25);
           }else if(cell===5){
             ctx.fillStyle=PAL.hazard;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
             if(CFG.style.characterShape==="sharp-pixel"){
-              ctx.fillRect(tx+10,ty+12,24,22);ctx.strokeRect(tx+10,ty+12,24,22);
-              ctx.fillStyle=PAL.surface;ctx.fillRect(tx+15,ty+18,4,4);ctx.fillRect(tx+25,ty+18,4,4);
+              ctx.fillRect(tx+9,ty+11,24,22);ctx.strokeRect(tx+9,ty+11,24,22);
+              ctx.fillStyle=PAL.surface;ctx.fillRect(tx+14,ty+17,4,4);ctx.fillRect(tx+24,ty+17,4,4);
             }else{
-              ctx.beginPath();ctx.arc(tx+22,ty+25,12,0,Math.PI*2);ctx.fill();ctx.stroke();
-              ctx.fillStyle=PAL.surface;ctx.beginPath();ctx.arc(tx+18,ty+23,2,0,Math.PI*2);ctx.arc(tx+26,ty+23,2,0,Math.PI*2);ctx.fill();
+              ctx.beginPath();ctx.arc(tx+21,ty+23,12,0,Math.PI*2);ctx.fill();ctx.stroke();
+              ctx.fillStyle=PAL.surface;ctx.beginPath();ctx.arc(tx+17,ty+21,2,0,Math.PI*2);ctx.arc(tx+25,ty+21,2,0,Math.PI*2);ctx.fill();
             }
           }else if(cell===6){
             ctx.fillStyle=PAL.hazard;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW+0.5;
-            ctx.beginPath();ctx.roundRect(tx+4,ty+4,TILE-8,TILE-8,CFG.style.characterShape==="sharp-pixel"?2:9);ctx.fill();ctx.stroke();
-            ctx.fillStyle=PAL.surface;ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.bossName.slice(0,2),tx+22,ty+26);
+            ctx.beginPath();ctx.roundRect(tx+3,ty+3,TILE-6,TILE-6,CFG.style.characterShape==="sharp-pixel"?2:9);ctx.fill();ctx.stroke();
+            ctx.fillStyle=PAL.surface;ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.bossName.slice(0,2),tx+21,ty+25);
           }
         }
       }
-      // Player using selected art-style character silhouette
-      var px=OX+player.x*TILE+22,py=OY+player.y*TILE+22;
+      var px=OX+player.x*TILE+21,py=OY+player.y*TILE+21;
       drawHeroSprite(ctx,px,py,13,PAL,LW,CFG.style.characterShape||"round-chibi");
+      if(player.skillArmed){
+        ctx.strokeStyle=PAL.accent;ctx.lineWidth=2.5;
+        ctx.beginPath();ctx.arc(px,py,18,0,Math.PI*2);ctx.stroke();
+      }
     }
+
+    for(var s=0;s<sparks.length;s++){
+      var sp=sparks[s];
+      ctx.fillStyle=sp.col;ctx.fillRect(sp.x-2,sp.y-2,5,5);
+    }
+    for(var p=0;p<popups.length;p++){
+      var pp=popups[p];
+      ctx.fillStyle=pp.col;ctx.font="bold 14px sans-serif";ctx.textAlign="center";
+      ctx.fillText(pp.txt,pp.x,pp.y);
+    }
+
+    ctx.restore();
 
     // Message window
     ctx.fillStyle=PAL.surface;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-    ctx.beginPath();ctx.roundRect(58,354,484,48,6);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.roundRect(58,348,484,54,6);ctx.fill();ctx.stroke();
     ctx.fillStyle=PAL.ink;ctx.textAlign="left";
     fitText(ctx,msg,452,13,"sans-serif");
-    ctx.fillText(msg,74,383);
+    ctx.fillText(msg,72,380);
 
     if(phase==="title"){
       ctx.fillStyle=PAL.surface+"F0";ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-      ctx.beginPath();ctx.roundRect(110,108,380,185,10);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(96,102,408,200,10);ctx.fill();ctx.stroke();
       ctx.fillStyle=PAL.ink;ctx.textAlign="center";
-      fitText(ctx,CFG.title,344,23,"serif");ctx.fillText(CFG.title,W/2,155);
-      ctx.font="13px sans-serif";ctx.fillText("主人公 "+CFG.heroName+" ／ 目標 "+KIT.bossName,W/2,190);
-      ctx.fillStyle=PAL.primary;ctx.beginPath();ctx.roundRect(200,220,200,38,6);ctx.fill();
-      ctx.fillStyle=PAL.surface;ctx.font="bold 15px sans-serif";ctx.fillText("冒険をはじめる",W/2,244);
+      fitText(ctx,CFG.title,370,23,"serif");ctx.fillText(CFG.title,W/2,148);
+      ctx.font="13px sans-serif";ctx.fillText("全3章構成 ／ 主人公 "+CFG.heroName+" ／ 目標 "+KIT.bossName,W/2,180);
+      ctx.font="12px sans-serif";ctx.fillText("矢印で探索・Space/★必殺で2.5倍撃",W/2,204);
+      ctx.fillStyle=PAL.primary;ctx.beginPath();ctx.roundRect(200,228,200,38,6);ctx.fill();
+      ctx.fillStyle=PAL.surface;ctx.font="bold 15px sans-serif";ctx.fillText("冒険をはじめる",W/2,252);
     }else if(phase==="victory"||phase==="gameover"){
       ctx.fillStyle=PAL.surface+"F0";ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-      ctx.beginPath();ctx.roundRect(130,115,340,170,10);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(130,115,340,175,10);ctx.fill();ctx.stroke();
       ctx.fillStyle=phase==="victory"?PAL.primary:PAL.hazard;ctx.textAlign="center";
-      ctx.font="bold 24px serif";ctx.fillText(phase==="victory"?"討伐クリア！":"ここで敗退…",W/2,162);
-      ctx.fillStyle=PAL.ink;ctx.font="13px sans-serif";ctx.fillText("LV "+player.lv+" ／ 残りHP "+player.hp,W/2,196);
-      ctx.fillStyle=PAL.secondary;ctx.beginPath();ctx.roundRect(210,218,180,36,6);ctx.fill();
-      ctx.fillStyle=PAL.surface;ctx.font="bold 14px sans-serif";ctx.fillText("もう一度挑む",W/2,241);
+      ctx.font="bold 24px serif";ctx.fillText(phase==="victory"?"全3章 討伐クリア！":"ここで敗退…",W/2,162);
+      ctx.fillStyle=PAL.ink;ctx.font="13px sans-serif";ctx.fillText("LV "+player.lv+" ／ SCORE "+player.score+" ／ 残HP "+player.hp,W/2,196);
+      ctx.fillStyle=PAL.secondary;ctx.beginPath();ctx.roundRect(210,222,180,36,6);ctx.fill();
+      ctx.fillStyle=PAL.surface;ctx.font="bold 14px sans-serif";ctx.fillText("もう一度挑む",W/2,245);
     }
-    hudStat.textContent="HP "+player.hp+"/"+player.maxHp+" | LV "+player.lv+" | 鍵 "+player.keys;
+    hudStat.textContent=(chapterIdx+1)+"章 | HP "+player.hp+"/"+player.maxHp+" | LV "+player.lv+" | 技"+player.skill+"%";
+  }
+
+  var lastTs=0;
+  function tick(ts){
+    if(!lastTs)lastTs=ts;
+    var dt=Math.min(0.05,(ts-lastTs)/1000);
+    lastTs=ts;
+    var dirty=false;
+    if(shake>0){shake=Math.max(0,shake-dt*26);dirty=true;}
+    for(var i=popups.length-1;i>=0;i--){
+      popups[i].y-=dt*26;popups[i].t-=dt;dirty=true;
+      if(popups[i].t<=0)popups.splice(i,1);
+    }
+    for(var j=sparks.length-1;j>=0;j--){
+      sparks[j].x+=sparks[j].vx*dt;sparks[j].y+=sparks[j].vy*dt;sparks[j].t-=dt;dirty=true;
+      if(sparks[j].t<=0)sparks.splice(j,1);
+    }
+    if(dirty)render();
+    requestAnimationFrame(tick);
   }
 
   document.addEventListener("keydown",function(e){
@@ -1287,6 +1535,7 @@ ${buildMetaComment(meta)}
     else if(e.code==="ArrowRight"||e.code==="KeyD"){e.preventDefault();step(1,0);}
     else if(e.code==="ArrowUp"||e.code==="KeyW"){e.preventDefault();step(0,-1);}
     else if(e.code==="ArrowDown"||e.code==="KeyS"){e.preventDefault();step(0,1);}
+    else if(e.code==="Space"){e.preventDefault();toggleSkill();}
     else if(e.code==="KeyR"){startGame();}
   });
   canvas.addEventListener("pointerdown",function(){if(phase!=="playing")startGame();});
@@ -1294,9 +1543,11 @@ ${buildMetaComment(meta)}
   document.getElementById("tb-r").addEventListener("pointerdown",function(e){e.preventDefault();step(1,0);});
   document.getElementById("tb-u").addEventListener("pointerdown",function(e){e.preventDefault();step(0,-1);});
   document.getElementById("tb-d").addEventListener("pointerdown",function(e){e.preventDefault();step(0,1);});
+  document.getElementById("tb-sk").addEventListener("pointerdown",function(e){e.preventDefault();toggleSkill();});
   document.getElementById("btn-restart").addEventListener("click",startGame);
   document.getElementById("btn-mute").addEventListener("click",function(){ensureAudio();muted=!muted;this.textContent=muted?"音OFF":"音ON";});
   render();
+  requestAnimationFrame(tick);
 })();
 </script>
 </body>

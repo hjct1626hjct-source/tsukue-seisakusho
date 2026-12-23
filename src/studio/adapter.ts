@@ -1,8 +1,13 @@
 import type { BotTestReport, EditableEntitySummary, GameSpec } from "@/game-core";
 import { DEFAULT_GEMINI_MODEL, GEMINI_CUSTOM_GAME_TIMEOUT_MS, GEMINI_TIMEOUT_MS, type GeminiModelId } from "./ai-config";
 import { validateCustomGameHtml } from "./custom-game-guard";
-import { buildLocalCustomGameHtml, buildLocalCustomProposals, repairLocalCustomGameHtml } from "./custom-local-generator";
-import type { ArtStyleOption, CustomConceptProposal } from "./custom-types";
+import {
+  buildLocalCustomBlueprint,
+  buildLocalCustomGameHtml,
+  buildLocalCustomProposals,
+  repairLocalCustomGameHtml,
+} from "./custom-local-generator";
+import type { ArtStyleOption, CustomConceptProposal, CustomGameBlueprint } from "./custom-types";
 import {
   LocalEngineAdapter,
   type AdapterMeta,
@@ -17,6 +22,12 @@ import {
 
 export interface CustomProposalsResult {
   proposals: CustomConceptProposal[];
+  teamLines: StudioTeamLine[];
+  meta: AdapterMeta;
+}
+
+export interface CustomBlueprintResult {
+  blueprint: CustomGameBlueprint;
   teamLines: StudioTeamLine[];
   meta: AdapterMeta;
 }
@@ -422,10 +433,79 @@ export class HybridStudioAdapter implements StudioAdapter {
     };
   }
 
-  async generateCustomGame(
+  async planCustomArchitecture(
     themePrompt: string,
     proposal: CustomConceptProposal,
     artStyle: ArtStyleOption
+  ): Promise<CustomBlueprintResult> {
+    const start = Date.now();
+    const model = this.hooks.getModel() || DEFAULT_GEMINI_MODEL;
+
+    if (!this.hooks.isPreferLocal()) {
+      const resp = await postStudioApi<{
+        blueprint: CustomGameBlueprint;
+        teamLines: StudioTeamLine[];
+      }>({ action: "planCustomArchitecture", model, themePrompt, proposal, artStyle });
+
+      if (resp.ok && resp.data && resp.data.blueprint) {
+        const latencyMs = Date.now() - start;
+        this.record("制作計画設計", "gemini", resp.model ?? model, latencyMs, false, undefined, resp.tokensUsed);
+        return {
+          blueprint: resp.data.blueprint,
+          teamLines: resp.data.teamLines ?? [],
+          meta: {
+            engine: "gemini",
+            model: resp.model ?? model,
+            fallbackUsed: false,
+            tokensUsed: resp.tokensUsed,
+            latencyMs,
+          },
+        };
+      }
+
+      const blueprint = buildLocalCustomBlueprint(themePrompt, proposal);
+      const latencyMs = Date.now() - start;
+      const reason = resp.reason ?? "自作エンジンへ自動切替";
+      this.record("制作計画設計", "local", "local-custom-architect-v1", latencyMs, true, reason);
+      return {
+        blueprint,
+        teamLines: [
+          { memberId: "level", text: `3段階構成（${blueprint.progressionOutline.join(" → ")}）で設計したよ。` },
+          { memberId: "programmer", text: `特殊システム「${blueprint.specialSkillOrSystem}」を実装に組み込む。` },
+        ],
+        meta: {
+          engine: "local",
+          model: "local-custom-architect-v1",
+          fallbackUsed: true,
+          fallbackReason: reason,
+          latencyMs,
+        },
+      };
+    }
+
+    const blueprint = buildLocalCustomBlueprint(themePrompt, proposal);
+    const latencyMs = Date.now() - start;
+    this.record("制作計画設計", "local", "local-custom-architect-v1", latencyMs, false);
+    return {
+      blueprint,
+      teamLines: [
+        { memberId: "level", text: `3段階構成（${blueprint.progressionOutline.join(" → ")}）で設計したよ。` },
+        { memberId: "programmer", text: `特殊システム「${blueprint.specialSkillOrSystem}」を実装に組み込む。` },
+      ],
+      meta: {
+        engine: "local",
+        model: "local-custom-architect-v1",
+        fallbackUsed: false,
+        latencyMs,
+      },
+    };
+  }
+
+  async generateCustomGame(
+    themePrompt: string,
+    proposal: CustomConceptProposal,
+    artStyle: ArtStyleOption,
+    blueprint?: CustomGameBlueprint
   ): Promise<CustomGameResult> {
     const start = Date.now();
     const model = this.hooks.getModel() || DEFAULT_GEMINI_MODEL;
@@ -437,7 +517,7 @@ export class HybridStudioAdapter implements StudioAdapter {
         html: string;
         teamLines: StudioTeamLine[];
       }>(
-        { action: "generateCustomGame", model, themePrompt, proposal, artStyle },
+        { action: "generateCustomGame", model, themePrompt, proposal, blueprint, artStyle },
         undefined,
         GEMINI_CUSTOM_GAME_TIMEOUT_MS
       );

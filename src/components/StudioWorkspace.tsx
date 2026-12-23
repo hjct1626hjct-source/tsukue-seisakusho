@@ -910,8 +910,11 @@ export function StudioWorkspace() {
     };
 
     try {
-      pushLog(`瀬戸・鳴海が「${proposal.title}」（${style.name}）の単体HTMLを生成中…`);
-      const gen = await adapter.generateCustomGame(wizardTheme.trim(), proposal, style);
+      pushLog(`橘・瀬戸が「${proposal.title}」の3段階構成（目標2〜3分）と仕掛けを設計中…`);
+      const planRes = await adapter.planCustomArchitecture(wizardTheme.trim(), proposal, style);
+      pushLog(`設計完了：${planRes.blueprint.progressionOutline.join(" → ")}`);
+      pushLog(`瀬戸・鳴海が設計図に沿って「${proposal.title}」（${style.name}）を実装中…`);
+      const gen = await adapter.generateCustomGame(wizardTheme.trim(), proposal, style, planRes.blueprint);
       let curHtml = gen.html;
       const curTitle = gen.title || proposal.title;
 
@@ -920,7 +923,7 @@ export function StudioWorkspace() {
       placeholderSpec.id = `custom-${Date.now().toString(36)}`;
       placeholderSpec.title = curTitle;
       placeholderSpec.subtitle = proposal.subtitle;
-      placeholderSpec.pitch = proposal.ruleSummary;
+      placeholderSpec.pitch = `${proposal.ruleSummary}（${planRes.blueprint.specialSkillOrSystem}）`;
       placeholderSpec.heroName = proposal.heroName;
       placeholderSpec.heroQuote = proposal.heroQuote;
       placeholderSpec.palette = {
@@ -933,13 +936,22 @@ export function StudioWorkspace() {
         ink: style.palette.ink,
       };
 
-      const teamLog: TeamLogEntry[] = gen.teamLines.map((l) => ({
-        id: makeLogId(),
-        memberId: l.memberId,
-        text: l.text,
-        createdAt: new Date().toISOString(),
-        source: gen.meta.engine,
-      }));
+      const teamLog: TeamLogEntry[] = [
+        ...planRes.teamLines.map((l) => ({
+          id: makeLogId(),
+          memberId: l.memberId,
+          text: l.text,
+          createdAt: new Date().toISOString(),
+          source: planRes.meta.engine,
+        })),
+        ...gen.teamLines.map((l) => ({
+          id: makeLogId(),
+          memberId: l.memberId,
+          text: l.text,
+          createdAt: new Date().toISOString(),
+          source: gen.meta.engine,
+        })),
+      ];
 
       // Real sandbox verification + repair loop (up to 3 attempts)
       let latestReport: CustomVerificationReport | null = null;

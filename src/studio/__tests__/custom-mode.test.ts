@@ -219,8 +219,41 @@ describe("custom mode routing, art styles, static guard, and local templates", (
     expect(html).toContain("海兵隊");
     expect(html).toContain("鉄腕の海賊団長");
     expect(html).toContain("黄金の羅針盤");
+    expect(html).toContain("第1章：前哨の道");
+    expect(html).toContain("第3章：最奥・決戦殿");
+    expect(html).toContain("★必殺");
     expect(html).not.toContain("ハル");
     expect(html).not.toContain("敗北！！1");
     expect(validateCustomGameHtml(html).ok).toBe(true);
+
+    const puzProp = proposals.find((p) => p.genreHint === "puzzle")!;
+    const puzHtml = buildLocalCustomGameHtml(puzProp, styleB, undefined, "お茶会パズル");
+    expect(puzHtml).toContain("tb-hold");
+    expect(puzHtml).toContain("爆弾炸裂");
+    expect(validateCustomGameHtml(puzHtml).ok).toBe(true);
+
+    const rhyProp = proposals.find((p) => p.genreHint === "rhythm")!;
+    const rhyHtml = buildLocalCustomGameHtml(rhyProp, styleA, undefined, "雨音の和風リズム");
+    expect(rhyHtml).toContain("熱狂×2");
+    expect(rhyHtml).toContain("大サビ");
+    expect(validateCustomGameHtml(rhyHtml).ok).toBe(true);
+
+    // planCustomArchitecture unset key fallback
+    delete process.env.GEMINI_API_KEY;
+    const planReq = new Request("http://localhost/api/studio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        action: "planCustomArchitecture",
+        themePrompt: "RPGワンピースのゲーム",
+        proposal: rpgProp,
+        artStyle: styleA,
+      }),
+    });
+    const planRes = await POST(planReq);
+    expect(planRes.status).toBe(200);
+    const planJson = await planRes.json();
+    expect(planJson.ok).toBe(false);
+    expect(planJson.fallback).toBe(true);
   });
 });

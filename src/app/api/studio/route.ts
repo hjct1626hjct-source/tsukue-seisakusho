@@ -15,6 +15,7 @@ import {
 } from "@/studio/ai-config";
 import { validateCustomGameHtml } from "@/studio/custom-game-guard";
 import {
+  CUSTOM_BLUEPRINT_JSON_SCHEMA,
   CUSTOM_GAME_HTML_JSON_SCHEMA,
   CUSTOM_PROPOSALS_JSON_SCHEMA,
 } from "@/studio/custom-types";
@@ -69,6 +70,7 @@ const requestSchema = z.object({
     "improveFailedSpec",
     "applyChatInstruction",
     "proposeCustomConcepts",
+    "planCustomArchitecture",
     "generateCustomGame",
     "repairCustomGame",
   ]),
@@ -76,6 +78,7 @@ const requestSchema = z.object({
   themePrompt: z.string().max(400).optional(),
   instruction: z.string().max(500).optional(),
   proposal: z.record(z.string(), z.unknown()).optional(),
+  blueprint: z.record(z.string(), z.unknown()).optional(),
   artStyle: z.record(z.string(), z.unknown()).optional(),
   currentHtml: z.string().max(190_000).optional(),
   errorLog: z.array(z.string().max(300)).max(20).optional(),
@@ -91,10 +94,11 @@ const TEAM_SYSTEM_INSTRUCTION = `あなたは小さなゲーム制作スタジ�
 「シームレス」「パワフル」「革新的」などの空疎な宣伝文句は使わず、手触り・数値・面白さの根拠を端的に返してください。
 必ず指定されたJSONスキーマのみを出力してください。`;
 
-const CUSTOM_CODE_RULES = `【絶対条件：単体HTML5ゲーム安全規約】
+const CUSTOM_CODE_RULES = `【絶対条件：単体HTML5ゲーム安全規約＆2〜3分遊べる品質基準】
 - <!DOCTYPE html> から </html> まで単体ファイルで完結させること。
-- <canvas> 描画 + Web Audio 合成音（初回操作で AudioContext.resume()、ミュートボタン付き）を使うこと。
-- タイトル画面→プレイ画面→リザルト画面→リトライを必ず実装すること。
+- <canvas> 描画 + Web Audio 合成音（初回操作で AudioContext.resume()、簡易BGMループ + 効果音 + ミュートボタン付き）を使うこと。
+- タイトル画面→プレイ画面（3ステージ/3章/複数ウェーブ＋成長・必殺技・ボス戦など2〜3分遊べる厚み）→リザルト画面→リトライを必ず実装すること。
+- ヒットストップ・軽い画面シェイク・パーティクル・浮遊ダメージ/スコア表記など、触って気持ちいい手触りを入れること。
 - スマホ用タッチボタン（pointerdown / pointerup）とキーボード操作の両方を実装すること。
 - お題の世界観（主人公名・敵名・アイテム名・マップ/ステージ構造・台詞・勝利/敗北メッセージ）を必ず固有に作り込み、「ハル」「スライム」「遺跡の主」「テストゲーム」等の汎用テンプレ使い回しや文字化け・重複語（「敗北！！1 敗北」等）を絶対に出さないこと。
 - 紫〜青グラデーション、発光ネオン、ガラス風カードは禁止。必ず指定された絵柄（palette, lineWidth, texture, characterShape, strokeStyle）を使うこと。
@@ -185,12 +189,24 @@ export async function POST(req: Request) {
     inputPrompt = `お題: 「${body.themePrompt ?? "ひと工夫あるミニゲーム"}」
 これは「自由生成モード（コードごと新規作成）」です。お題の世界観（登場人物・敵・舞台・アイテム）を活かした、ルール・操作・勝利条件が明確に違う3案を作成してください。
 汎用名（「ハル」「小さな旅」等）の使い回しは禁止です。各案に controlsSummary / ruleSummary / winCondition / heroName / heroQuote / plannerNote を簡潔な日本語で入れてください。`;
+  } else if (body.action === "planCustomArchitecture") {
+    schema = CUSTOM_BLUEPRINT_JSON_SCHEMA as unknown as Record<string, unknown>;
+    inputPrompt = `お題: 「${body.themePrompt ?? ""}」
+採用企画: ${JSON.stringify(body.proposal ?? {})}
+採用絵柄: ${JSON.stringify(body.artStyle ?? {})}
+10秒で終わる浅いミニゲームにせず、**1〜3分間じっくり遊べて夢中になれる制作計画書（設計ブループリント）**を立案してください。
+- progressionOutline: 序盤→中盤→終盤/ボス戦の3〜4段階の展開（各段階の新しい仕掛けや敵）
+- enemyOrGimmickList: お題固有の敵・ボス・ギミック名（3〜5個）
+- specialSkillOrSystem: 必殺技・フィーバー・強化などの爽快システム
+- audioAndFeelPlan: BGM・効果音・ヒットストップ・演出計画
+level(橘)・programmer(瀬戸)・artsound(鳴海)の短い一言も返してください。`;
   } else if (body.action === "generateCustomGame") {
     schema = CUSTOM_GAME_HTML_JSON_SCHEMA as unknown as Record<string, unknown>;
     inputPrompt = `お題: 「${body.themePrompt ?? ""}」
 採用企画: ${JSON.stringify(body.proposal ?? {})}
+制作計画書（ブループリント）: ${JSON.stringify(body.blueprint ?? {})}
 採用絵柄: ${JSON.stringify(body.artStyle ?? {})}
-このお題・企画・絵柄（キャラ造形・線のタッチ・背景質感・配色）をそのままコードに反映した、本当に遊べて面白い固有の単体HTML5 Canvasゲームを \`html\` フィールドに出力してください。
+この制作計画書と絵柄（キャラ造形・線のタッチ・背景質感・配色）を省略せずに実装し、1〜3分遊べて手触りの良い固有の単体HTML5 Canvasゲームを \`html\` フィールドに出力してください。
 ${CUSTOM_CODE_RULES}`;
   } else if (body.action === "repairCustomGame") {
     schema = CUSTOM_GAME_HTML_JSON_SCHEMA as unknown as Record<string, unknown>;
@@ -259,6 +275,22 @@ ${CUSTOM_CODE_RULES}`;
           ok: false,
           fallback: true,
           reason: "企画案スキーマ不正",
+        });
+      }
+      return NextResponse.json({
+        ok: true,
+        model,
+        tokensUsed,
+        data: parsedJson,
+      });
+    }
+
+    if (body.action === "planCustomArchitecture") {
+      if (!parsedJson.blueprint || typeof parsedJson.blueprint !== "object") {
+        return NextResponse.json({
+          ok: false,
+          fallback: true,
+          reason: "設計ブループリントスキーマ不正",
         });
       }
       return NextResponse.json({

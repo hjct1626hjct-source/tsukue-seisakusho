@@ -193,10 +193,26 @@ export function StudioWorkspace() {
         onLog: (entry) => setUsageLogs((prev) => [entry, ...prev].slice(0, 20)),
         onStatusChange: (engine, reason) => {
           setActiveEngine(engine);
-          setLastFallbackReason(reason);
+          if (reason) {
+            setLastFallbackReason(reason);
+          } else if (engine === "gemini") {
+            setLastFallbackReason(undefined);
+          }
         },
       }),
     []
+  );
+
+  const makeUniqueProjectTitle = useCallback(
+    (rawTitle: string) => {
+      const base = rawTitle.trim() || "新規ゲーム";
+      const existing = new Set(projects.map((p) => p.title));
+      if (!existing.has(base)) return base;
+      let idx = 2;
+      while (existing.has(`${base} (${idx})`)) idx++;
+      return `${base} (${idx})`;
+    },
+    [projects]
   );
 
   const activeProject = useMemo(
@@ -992,9 +1008,12 @@ export function StudioWorkspace() {
         other: "自由ルール",
       };
 
+      const uniqueTitle = makeUniqueProjectTitle(curTitle);
+      placeholderSpec.title = uniqueTitle;
+
       const newProj: StudioProject = {
         id: `cproj-${Date.now().toString(36)}`,
-        title: curTitle,
+        title: uniqueTitle,
         mode: "custom",
         genre: "platformer",
         customGenreLabel: genreLabelMap[String(proposal.genreHint)] ?? "自由ルール",
@@ -1332,9 +1351,12 @@ export function StudioWorkspace() {
         );
       }
 
+      const uniqueTitle = makeUniqueProjectTitle(finalSpec.title);
+      finalSpec = { ...finalSpec, title: uniqueTitle };
+
       const newProj: StudioProject = {
         id: `proj-${Date.now().toString(36)}`,
-        title: finalSpec.title,
+        title: uniqueTitle,
         mode: "robust",
         genre: finalSpec.genre,
         isPreset: false,
@@ -1653,9 +1675,26 @@ export function StudioWorkspace() {
                     onChange={(e) => handleUpdateSettings({ preferLocal: e.target.checked })}
                   />
                 </label>
-                {lastFallbackReason && (
+                {lastFallbackReason ? (
+                  <div
+                    id="fallback-reason-box"
+                    style={{
+                      fontSize: 11,
+                      padding: "6px 8px",
+                      borderRadius: 4,
+                      background: "var(--vermilion-soft)",
+                      border: "1px solid var(--vermilion)",
+                      color: "var(--ink)",
+                    }}
+                  >
+                    <strong>切替理由：</strong>
+                    {lastFallbackReason}
+                  </div>
+                ) : (
                   <div className="muted" style={{ fontSize: 11 }}>
-                    直近の切替理由：{lastFallbackReason}
+                    {geminiConfigured
+                      ? "Gemini連携の準備ができています（失敗時は自動で自作エンジンへ切り替わります）。"
+                      : "サーバー側 GEMINI_API_KEY が未設定のため自作エンジンで動作しています。"}
                   </div>
                 )}
                 <div className="log-list">
@@ -1663,11 +1702,18 @@ export function StudioWorkspace() {
                     <div className="muted">まだ呼び出し履歴はありません。</div>
                   ) : (
                     usageLogs.slice(0, 6).map((l) => (
-                      <div key={l.id} className="log-item">
-                        <span>
-                          {l.action} ({l.engine === "gemini" ? "Gemini" : "自作"})
-                        </span>
-                        <span className="mono">{l.latencyMs}ms</span>
+                      <div key={l.id} className="log-item" style={{ flexDirection: "column", gap: 2 }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", gap: 6 }}>
+                          <span>
+                            {l.action} ({l.engine === "gemini" ? "Gemini" : "自作"})
+                          </span>
+                          <span className="mono">{l.latencyMs}ms</span>
+                        </div>
+                        {l.fallbackUsed && l.fallbackReason && (
+                          <div style={{ fontSize: 10, color: "var(--vermilion)" }}>
+                            ↳ {l.fallbackReason}
+                          </div>
+                        )}
                       </div>
                     ))
                   )}

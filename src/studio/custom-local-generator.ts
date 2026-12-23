@@ -24,69 +24,228 @@ function safeJson(data: unknown): string {
     .replace(/\u2029/g, "\\u2029");
 }
 
-function extractHero(prompt: string): string {
-  const t = prompt.trim();
-  if (/猫|ねこ|黒猫/.test(t)) return "クロ";
-  if (/狐|きつね/.test(t)) return "コハネ";
-  if (/茶|抹茶|団子|カフェ/.test(t)) return "チャチャ";
-  if (/雨|傘|蛙|カエル/.test(t)) return "シズク";
-  if (/星|灯台|夜/.test(t)) return "アカリ";
-  if (/勇者|旅|騎士|剣/.test(t)) return "ソラ";
-  return "ハル";
+export interface ThemeWorldKit {
+  motif: string;
+  heroName: string;
+  heroQuote: string;
+  enemyName: string;
+  bossName: string;
+  itemName: string;
+  itemShort: string;
+  keyName: string;
+  doorName: string;
+  startMsg: string;
+  victoryMsg: string;
+  defeatMsg: string;
+  mapVariant: number;
+}
+
+function hashPrompt(s: string): number {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) {
+    h = (h * 31 + s.charCodeAt(i)) | 0;
+  }
+  return Math.abs(h);
 }
 
 function extractShortMotif(prompt: string): string {
-  const cleaned = prompt.replace(/[\s。、！？]/g, "").slice(0, 8);
+  const cleaned = prompt
+    .replace(/(のゲーム|ゲーム|RPG|アクション|パズル|リズム)$/gi, "")
+    .replace(/[\s。、！？]/g, "")
+    .slice(0, 10);
   return cleaned || "つくえの冒険";
 }
 
+export function buildThemeWorldKit(prompt: string): ThemeWorldKit {
+  const t = prompt.trim();
+  const motif = extractShortMotif(t);
+  const h = hashPrompt(t || "default");
+
+  if (/海賊|ワンピース|海|船|島|宝|航/.test(t)) {
+    return {
+      motif,
+      heroName: "ルカ",
+      heroQuote: "仲間と羅針盤を信じて、一番の秘宝へ出航だ！",
+      enemyName: "海兵隊",
+      bossName: "鉄腕の海賊団長",
+      itemName: "骨付き肉",
+      itemShort: "肉",
+      keyName: "黄金の羅針盤",
+      doorName: "水門",
+      startMsg: "大海原の秘宝を目指して出航した！",
+      victoryMsg: "秘宝を手に入れ、この海を制覇した！",
+      defeatMsg: "荒波に力尽きてしまった…",
+      mapVariant: 1,
+    };
+  }
+  if (/忍|侍|刀|城|和風|戦国/.test(t)) {
+    return {
+      motif,
+      heroName: "コタロウ",
+      heroQuote: "気配を断ち、天守の奥まで駆け抜ける！",
+      enemyName: "からくり兵",
+      bossName: "城主の影",
+      itemName: "兵糧丸",
+      itemShort: "丸",
+      keyName: "合言葉の巻物",
+      doorName: "黒鉄門",
+      startMsg: "月夜の城へ潜入を開始した！",
+      victoryMsg: "見事！ 天守の主を討ち取った！",
+      defeatMsg: "忍びの務め、あと一歩及ばず…",
+      mapVariant: 2,
+    };
+  }
+  if (/魔法|学園|魔女|学校|杖|魔導/.test(t)) {
+    return {
+      motif,
+      heroName: "アオイ",
+      heroQuote: "呪文と鍵を揃えて、禁書庫の謎を解こう。",
+      enemyName: "迷いゴーレム",
+      bossName: "禁書庫の番人",
+      itemName: "星露の薬",
+      itemShort: "薬",
+      keyName: "銀の校章",
+      doorName: "封印扉",
+      startMsg: "夜の学園・禁書庫へ足を踏み入れた！",
+      victoryMsg: "封印を解き、禁書庫の試験に合格した！",
+      defeatMsg: "魔力が尽きてしまった…",
+      mapVariant: 1,
+    };
+  }
+  if (/宇宙|星|銀河|惑星|ロケット|SF/.test(t)) {
+    return {
+      motif,
+      heroName: "レン",
+      heroQuote: "レーダーを確認して、最深部のコアを止めよう！",
+      enemyName: "哨戒ドローン",
+      bossName: "隕石核の主",
+      itemName: "電池セル",
+      itemShort: "電",
+      keyName: "通行カード",
+      doorName: "隔壁",
+      startMsg: "未知の宙域で探索を開始した！",
+      victoryMsg: "隕石コアを鎮め、航路を開いた！",
+      defeatMsg: "船体エネルギーが尽きた…",
+      mapVariant: 2,
+    };
+  }
+  if (/茶|抹茶|団子|カフェ|菓子|ケーキ|料理/.test(t)) {
+    return {
+      motif,
+      heroName: "チャチャ",
+      heroQuote: "香りと手際を揃えて、最高の一席にしよう！",
+      enemyName: "つまみ食い鼠",
+      bossName: "甘味大親分",
+      itemName: "特選抹茶",
+      itemShort: "茶",
+      keyName: "茶室の鍵",
+      doorName: "格子戸",
+      startMsg: "お茶会の準備を賭けた探索が始まった！",
+      victoryMsg: "見事！ とびきりのお茶会を開けた！",
+      defeatMsg: "お茶菓子を守りきれなかった…",
+      mapVariant: 0,
+    };
+  }
+  if (/雨|傘|蛙|カエル|紫陽花/.test(t)) {
+    return {
+      motif,
+      heroName: "シズク",
+      heroQuote: "雨粒の拍子に乗って、ひと跳ねずつ進もう！",
+      enemyName: "水たまり鬼",
+      bossName: "雷雲の主",
+      itemName: "露の雫",
+      itemShort: "雫",
+      keyName: "虹の鍵",
+      doorName: "水門",
+      startMsg: "雨音けむる小道を進み始めた！",
+      victoryMsg: "雲が晴れ、虹の空を取り戻した！",
+      defeatMsg: "雨足に押されてしまった…",
+      mapVariant: 0,
+    };
+  }
+  if (/猫|ねこ|黒猫/.test(t)) {
+    return {
+      motif,
+      heroName: "クロ",
+      heroQuote: "屋根から屋根へ、身軽に決めてやるニャ！",
+      enemyName: "番犬",
+      bossName: "路地裏の大親分",
+      itemName: "かつお節",
+      itemShort: "魚",
+      keyName: "鈴の鍵",
+      doorName: "木戸",
+      startMsg: "夜の路地裏パトロールが始まった！",
+      victoryMsg: "縄張りの平和を守りきったニャ！",
+      defeatMsg: "毛並みがぼさぼさだニャ…",
+      mapVariant: 1,
+    };
+  }
+
+  const fallbackHeroes = ["ソラ", "ミナト", "ユイ", "カナタ", "ツムギ"];
+  const heroName = fallbackHeroes[h % fallbackHeroes.length]!;
+  return {
+    motif,
+    heroName,
+    heroQuote: `「${motif}」の世界を自分の手で攻略しよう！`,
+    enemyName: "番兵",
+    bossName: `${motif}の主`,
+    itemName: "回復の札",
+    itemShort: "癒",
+    keyName: "紋章の鍵",
+    doorName: "関門",
+    startMsg: `${heroName}の「${motif}」挑戦が始まった！`,
+    victoryMsg: `見事！「${motif}」の試練を乗り越えた！`,
+    defeatMsg: "あと一歩で力尽きてしまった…",
+    mapVariant: h % 3,
+  };
+}
+
 /**
- * お題から、ルール・操作・勝利条件が明確に違う3案を作成する（APIキー未設定時のフォールバック）。
+ * お題から、ルール・操作・勝利条件が明確に違う3案を作成する（APIキー未設定・切替時のフォールバック）。
  */
 export function buildLocalCustomProposals(themePrompt: string): CustomConceptProposal[] {
   const hint = detectCustomGenreHint(themePrompt);
-  const hero = extractHero(themePrompt);
-  const motif = extractShortMotif(themePrompt);
+  const kit = buildThemeWorldKit(themePrompt);
 
   const rhythm: CustomConceptProposal = {
     id: "custom-rhythm",
-    title: `${motif}の拍子打ち`,
-    subtitle: "4レーンをタイミングよく叩くリズムゲーム",
+    title: `${kit.motif}・拍子打ち`,
+    subtitle: `${kit.heroName}と4レーンを叩くリズムゲーム`,
     mode: "custom",
     genreHint: "rhythm",
     controlsSummary: "D / F / J / K キー または 下部4ボタン",
-    ruleSummary: "上から落ちてくる音符を判定ラインに重なった瞬間に叩く。連続成功でコンボ倍率が上がる。",
-    winCondition: "全16小節を演奏し終えてスコア＆ランク判定を獲得する。",
-    heroName: hero,
-    heroQuote: "よし、リズムに合わせて一打ずつ決めるぞ！",
+    ruleSummary: `「${kit.motif}」の拍子に合わせて降る印を判定ラインで叩く。連続成功で倍率が伸びる。`,
+    winCondition: "全16小節を演奏し終えて高ランク判定を獲得する。",
+    heroName: kit.heroName,
+    heroQuote: kit.heroQuote,
     plannerNote: "音とタイミングの心地よさを最短30秒で味わえる構成。",
   };
 
   const puzzle: CustomConceptProposal = {
     id: "custom-puzzle",
-    title: `${motif}の揃え箱`,
-    subtitle: "同じ柄を3つ揃えて連鎖させる落ち物パズル",
+    title: `${kit.motif}・連鎖パズル`,
+    subtitle: `${kit.itemName}や印を3つ揃える落ち物パズル`,
     mode: "custom",
     genreHint: "puzzle",
     controlsSummary: "← → 移動 / ↑ 回転 / ↓ 早落とし / タッチボタン",
-    ruleSummary: "2個組のコマを落として縦横に3つ以上つなげると消えて連鎖ボーナス。最上段まで埋まると終了。",
+    ruleSummary: `2個組のコマを落として縦横に3つ以上つなげると連鎖消去。最上段まで埋まると終了。`,
     winCondition: "目標スコア（500点以上）または連鎖記録の更新を目指す。",
-    heroName: hero,
-    heroQuote: "色と形をよく見て、大きな連鎖を組もう。",
+    heroName: kit.heroName,
+    heroQuote: kit.heroQuote,
     plannerNote: "じっくり考えて連鎖が決まった瞬間の快感が核。",
   };
 
   const rpg: CustomConceptProposal = {
     id: "custom-rpg",
-    title: `${motif}の小さな旅`,
-    subtitle: "鍵と薬草を集めて主を倒すミニ探索RPG",
+    title: `${kit.motif}・冒険譚`,
+    subtitle: `${kit.keyName}と${kit.itemName}を集めて${kit.bossName}へ挑む探索RPG`,
     mode: "custom",
     genreHint: "rpg",
     controlsSummary: "矢印 / WASD 移動（敵・宝箱に体当たりで行動）",
-    ruleSummary: "盤面を探索して薬草で回復・鍵で扉を開け、スライム系を倒して経験値を貯めてから主へ挑む。",
-    winCondition: "マップ奥の「主」を倒すとクリア。",
-    heroName: hero,
-    heroQuote: "まずは鍵と薬草を探して、準備を整えよう。",
+    ruleSummary: `${kit.itemName}で回復・${kit.keyName}で${kit.doorName}を開け、${kit.enemyName}を倒して成長してから${kit.bossName}に挑む。`,
+    winCondition: `マップ奥の「${kit.bossName}」を倒すとクリア。`,
+    heroName: kit.heroName,
+    heroQuote: kit.heroQuote,
     plannerNote: "探索→成長→ボス討伐の短い冒険が1枚に詰まった案。",
   };
 
@@ -124,20 +283,78 @@ function drawBgTexture(ctx,w,h,pal,texture){
       var px=(i*97)%w;var py=(i*61)%h;
       ctx.fillRect(px,py,2,2);
     }
-    ctx.strokeStyle=pal.ink+"16";
-    ctx.lineWidth=1;
+    ctx.save();
+    ctx.setLineDash([6,4]);
+    ctx.strokeStyle=pal.ink+"2A";
+    ctx.lineWidth=1.2;
     ctx.strokeRect(8,8,w-16,h-16);
+    ctx.restore();
   }else if(texture==="woodcut-lines"){
-    ctx.strokeStyle=pal.ink+"10";
+    ctx.strokeStyle=pal.ink+"14";
     ctx.lineWidth=1;
-    for(var ly=0;ly<h;ly+=14){ctx.beginPath();ctx.moveTo(0,ly);ctx.lineTo(w,ly);ctx.stroke();}
+    for(var ly=0;ly<h;ly+=14){
+      ctx.beginPath();
+      ctx.moveTo(0,ly);
+      ctx.quadraticCurveTo(w*0.5,ly-3,w,ly);
+      ctx.stroke();
+    }
   }else if(texture==="paper-grain"){
     ctx.fillStyle=pal.ink+"0C";
     for(var j=0;j<90;j++){
       var gx=(j*137)%w;var gy=(j*83)%h;
-      ctx.fillRect(gx,gy,2,1);
+      ctx.fillRect(gx,gy,3,1.2);
     }
   }
+}
+function fitText(ctx,text,maxW,baseSize,family){
+  var size=baseSize;
+  ctx.font="bold "+size+"px "+(family||"serif");
+  while(size>12&&ctx.measureText(text).width>maxW){
+    size-=1;
+    ctx.font="bold "+size+"px "+(family||"serif");
+  }
+  return size;
+}
+function drawHeroSprite(ctx,cx,cy,r,pal,lw,shape){
+  ctx.save();
+  ctx.strokeStyle=pal.ink;
+  ctx.lineWidth=lw;
+  if(shape==="sharp-pixel"){
+    ctx.fillStyle=pal.secondary;
+    ctx.fillRect(cx-r-3,cy-r*0.2,6,r*0.9);
+    ctx.strokeRect(cx-r-3,cy-r*0.2,6,r*0.9);
+    ctx.fillStyle=pal.primary;
+    ctx.fillRect(cx-r*0.8,cy-r*0.8,r*1.6,r*1.5);
+    ctx.strokeRect(cx-r*0.8,cy-r*0.8,r*1.6,r*1.5);
+    ctx.fillStyle=pal.accent;
+    ctx.fillRect(cx-r*0.95,cy-r*1.05,r*1.9,r*0.35);
+    ctx.strokeRect(cx-r*0.95,cy-r*1.05,r*1.9,r*0.35);
+    ctx.fillStyle=pal.surface;
+    ctx.fillRect(cx-r*0.45,cy-r*0.3,3,4);
+    ctx.fillRect(cx+r*0.2,cy-r*0.3,3,4);
+  }else if(shape==="ink-brush"){
+    ctx.fillStyle=pal.accent;
+    ctx.beginPath();ctx.moveTo(cx-r*1.1,cy-r*0.35);ctx.quadraticCurveTo(cx,cy-r*1.65,cx+r*1.1,cy-r*0.35);ctx.closePath();
+    ctx.fill();ctx.stroke();
+    ctx.fillStyle=pal.primary;
+    ctx.beginPath();ctx.arc(cx,cy+r*0.15,r*0.82,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=pal.surface;
+    ctx.beginPath();ctx.arc(cx-r*0.28,cy+r*0.05,2.2,0,Math.PI*2);ctx.arc(cx+r*0.28,cy+r*0.05,2.2,0,Math.PI*2);ctx.fill();
+  }else if(shape==="paper-cutout"){
+    ctx.fillStyle=pal.secondary;
+    ctx.beginPath();ctx.ellipse(cx-r*0.45,cy-r*0.65,r*0.3,r*0.55,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.beginPath();ctx.ellipse(cx+r*0.45,cy-r*0.65,r*0.3,r*0.55,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=pal.primary;
+    ctx.beginPath();ctx.roundRect(cx-r*0.9,cy-r*0.5,r*1.8,r*1.4,8);ctx.fill();ctx.stroke();
+    ctx.fillStyle=pal.surface;
+    ctx.beginPath();ctx.arc(cx-r*0.3,cy+r*0.05,2.2,0,Math.PI*2);ctx.arc(cx+r*0.3,cy+r*0.05,2.2,0,Math.PI*2);ctx.fill();
+  }else{
+    ctx.fillStyle=pal.primary;
+    ctx.beginPath();ctx.arc(cx,cy,r,0,Math.PI*2);ctx.fill();ctx.stroke();
+    ctx.fillStyle=pal.surface;
+    ctx.beginPath();ctx.arc(cx-r*0.32,cy-r*0.12,2.4,0,Math.PI*2);ctx.arc(cx+r*0.32,cy-r*0.12,2.4,0,Math.PI*2);ctx.fill();
+  }
+  ctx.restore();
 }
 `;
 
@@ -177,6 +394,7 @@ export interface CustomConfigMeta {
   speedMul: number;
   difficulty: "easy" | "normal" | "hard";
   tempoBpm: number;
+  worldKit?: ThemeWorldKit;
 }
 
 function buildMetaComment(meta: CustomConfigMeta): string {
@@ -196,21 +414,25 @@ export function extractCustomMeta(html: string): CustomConfigMeta | null {
 export function buildLocalCustomGameHtml(
   proposal: CustomConceptProposal,
   style: ArtStyleOption,
-  overrides?: Partial<CustomConfigMeta>
+  overrides?: Partial<CustomConfigMeta>,
+  themePrompt?: string
 ): string {
   const hint: CustomGenreHint =
     proposal.genreHint === "puzzle" || proposal.genreHint === "rpg" || proposal.genreHint === "rhythm"
       ? proposal.genreHint
       : "rhythm";
 
+  const kit = overrides?.worldKit ?? buildThemeWorldKit(themePrompt ?? proposal.title);
+
   const meta: CustomConfigMeta = {
     title: overrides?.title ?? proposal.title,
-    heroName: overrides?.heroName ?? proposal.heroName,
+    heroName: overrides?.heroName ?? (proposal.heroName || kit.heroName),
     genreHint: overrides?.genreHint ?? hint,
     style: overrides?.style ?? style,
     speedMul: overrides?.speedMul ?? 1.0,
     difficulty: overrides?.difficulty ?? "normal",
     tempoBpm: overrides?.tempoBpm ?? (hint === "rhythm" ? 112 : 120),
+    worldKit: kit,
   };
 
   if (meta.genreHint === "puzzle") return renderPuzzleHtml(meta);
@@ -415,15 +637,7 @@ ${buildMetaComment(meta)}
     ctx.beginPath();
     ctx.roundRect(14,24,82,92,8);
     ctx.fill();ctx.stroke();
-    ctx.fillStyle=PAL.primary;
-    ctx.beginPath();
-    ctx.arc(55,58,18,0,Math.PI*2);
-    ctx.fill();ctx.stroke();
-    ctx.fillStyle=PAL.surface;
-    ctx.beginPath();
-    ctx.arc(49,55,2.5,0,Math.PI*2);
-    ctx.arc(61,55,2.5,0,Math.PI*2);
-    ctx.fill();
+    drawHeroSprite(ctx,55,58,17,PAL,LW,CFG.style.characterShape||"round-chibi");
     ctx.fillStyle=PAL.ink;
     ctx.font="bold 11px sans-serif";
     ctx.textAlign="center";
@@ -443,9 +657,9 @@ ${buildMetaComment(meta)}
     if(phase==="title"){
       ctx.fillStyle=PAL.surface+"EC";
       ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-      ctx.beginPath();ctx.roundRect(120,115,360,185,10);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(110,115,380,185,10);ctx.fill();ctx.stroke();
       ctx.fillStyle=PAL.ink;ctx.textAlign="center";
-      ctx.font="bold 24px serif";ctx.fillText(CFG.title,W/2,162);
+      fitText(ctx,CFG.title,344,23,"serif");ctx.fillText(CFG.title,W/2,162);
       ctx.font="13px sans-serif";ctx.fillText("D / F / J / K または下部ボタンで叩く",W/2,198);
       ctx.fillText("BPM "+CFG.tempoBpm+" ／ 絵柄: "+CFG.style.name,W/2,222);
       ctx.fillStyle=PAL.primary;
@@ -761,9 +975,9 @@ ${buildMetaComment(meta)}
     }
     if(phase==="title"){
       ctx.fillStyle=PAL.surface+"EE";ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-      ctx.beginPath();ctx.roundRect(125,120,350,175,10);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(115,120,370,175,10);ctx.fill();ctx.stroke();
       ctx.fillStyle=PAL.ink;ctx.textAlign="center";
-      ctx.font="bold 24px serif";ctx.fillText(CFG.title,W/2,165);
+      fitText(ctx,CFG.title,336,23,"serif");ctx.fillText(CFG.title,W/2,165);
       ctx.font="13px sans-serif";ctx.fillText("同じ柄を縦か横に3つ揃えて連鎖！",W/2,198);
       ctx.fillStyle=PAL.primary;ctx.beginPath();ctx.roundRect(190,224,220,38,6);ctx.fill();
       ctx.fillStyle=PAL.surface;ctx.font="bold 15px sans-serif";ctx.fillText("タップ / Spaceで開始",W/2,248);
@@ -870,24 +1084,46 @@ ${buildMetaComment(meta)}
   ${SHARED_TEXTURE_FN}
   ${SHARED_AUDIO_FN}
 
-  // 0:floor 1:wall 2:door 3:herb 4:key 5:slime 6:boss
-  var BASE_MAP=[
-    "11111111111",
-    "1P0010300B1",
-    "10501050101",
-    "10002000101",
-    "11011101101",
-    "14000005031",
-    "11111111111"
+  var KIT=CFG.worldKit||{heroName:CFG.heroName,enemyName:"番兵",bossName:"主",itemName:"薬草",itemShort:"草",keyName:"鍵",doorName:"扉",startMsg:CFG.heroName+"の探索が始まった！",victoryMsg:"討伐に成功した！",defeatMsg:"力尽きてしまった…",mapVariant:0};
+  // 0:floor 1:wall 2:door 3:item 4:key 5:enemy 6:boss
+  var MAP_VARIANTS=[
+    [
+      "11111111111",
+      "1P0010300B1",
+      "10501050101",
+      "10002000101",
+      "11011101101",
+      "14000005031",
+      "11111111111"
+    ],
+    [
+      "11111111111",
+      "1P0500130B1",
+      "10110110201",
+      "10030500101",
+      "11101101101",
+      "14000050001",
+      "11111111111"
+    ],
+    [
+      "11111111111",
+      "1P0001030B1",
+      "11050205101",
+      "13001100101",
+      "10100050001",
+      "14001003101",
+      "11111111111"
+    ]
   ];
+  var BASE_MAP=MAP_VARIANTS[(KIT.mapVariant||0)%MAP_VARIANTS.length];
   var phase="title";
   var map=[],player={x:1,y:1,hp:12,maxHp:12,atk:4,lv:1,exp:0,keys:0};
-  var msg="鍵を拾って奥の主を倒そう！";
-  var bossHp=16,slimeHps={};
+  var msg=KIT.keyName+"を拾って"+KIT.bossName+"へ挑もう！";
+  var bossHp=16,enemyHps={};
 
   function startGame(){
     ensureAudio();
-    map=[];slimeHps={};
+    map=[];enemyHps={};
     bossHp=CFG.difficulty==="hard"?22:CFG.difficulty==="easy"?11:16;
     player={x:1,y:1,hp:CFG.difficulty==="easy"?16:12,maxHp:CFG.difficulty==="easy"?16:12,atk:4,lv:1,exp:0,keys:0};
     for(var r=0;r<ROWS;r++){
@@ -899,13 +1135,13 @@ ${buildMetaComment(meta)}
         else if(ch==="2")row.push(2);
         else if(ch==="3")row.push(3);
         else if(ch==="4")row.push(4);
-        else if(ch==="5"){row.push(5);slimeHps[c+","+r]=7;}
+        else if(ch==="5"){row.push(5);enemyHps[c+","+r]=7;}
         else if(ch==="B")row.push(6);
         else row.push(0);
       }
       map.push(row);
     }
-    msg=CFG.heroName+"の小さな旅が始まった！";
+    msg=KIT.startMsg;
     phase="playing";
     beep(392,0.12,0.08,WAVE);
     render();
@@ -921,33 +1157,33 @@ ${buildMetaComment(meta)}
     if(cell===2){
       if(player.keys>0){
         player.keys--;map[ny][nx]=0;
-        msg="鍵で扉を開けた！";beep(587,0.14,0.09,WAVE);
+        msg=KIT.keyName+"で"+KIT.doorName+"を開けた！";beep(587,0.14,0.09,WAVE);
       }else{
-        msg="扉は施錠されている。先に鍵を探そう。";beep(160,0.08,0.05,"square");
+        msg=KIT.doorName+"は施錠されている。先に"+KIT.keyName+"を探そう。";beep(160,0.08,0.05,"square");
         render();return;
       }
     }
     if(cell===3){
       map[ny][nx]=0;player.hp=Math.min(player.maxHp,player.hp+6);
-      msg="薬草でHPが6回復した！";beep(523,0.12,0.08,"sine");
+      msg=KIT.itemName+"でHPが6回復した！";beep(523,0.12,0.08,"sine");
     }
     if(cell===4){
       map[ny][nx]=0;player.keys++;
-      msg="古びた鍵を手に入れた！";beep(659,0.15,0.09,WAVE);
+      msg=KIT.keyName+"を手に入れた！";beep(659,0.15,0.09,WAVE);
     }
     if(cell===5){
       var k=nx+","+ny;
-      slimeHps[k]=(slimeHps[k]||7)-player.atk;
+      enemyHps[k]=(enemyHps[k]||7)-player.atk;
       beep(240,0.08,0.08,"square");
-      if(slimeHps[k]<=0){
+      if(enemyHps[k]<=0){
         map[ny][nx]=0;player.exp+=5;
-        msg="魔物を倒した！（経験値+5）";
+        msg=KIT.enemyName+"を退けた！（経験値+5）";
         if(player.exp>=10){player.exp=0;player.lv++;player.atk+=2;player.maxHp+=4;player.hp=player.maxHp;msg="レベルアップ！ LV"+player.lv+" になった！";beep(660,0.2,0.1,WAVE);}
       }else{
         var dmg=CFG.difficulty==="hard"?3:2;
         player.hp-=dmg;
-        msg="魔物に"+player.atk+"ダメージ！ 反撃で"+dmg+"受けた。";
-        if(player.hp<=0){player.hp=0;phase="gameover";msg="力尽きてしまった…";beep(150,0.3,0.1,"triangle");}
+        msg=KIT.enemyName+"に"+player.atk+"ダメージ！ 反撃で"+dmg+"受けた。";
+        if(player.hp<=0){player.hp=0;phase="gameover";msg=KIT.defeatMsg;beep(150,0.3,0.1,"triangle");}
         render();return;
       }
     }
@@ -956,15 +1192,15 @@ ${buildMetaComment(meta)}
       beep(200,0.12,0.1,"square");
       if(bossHp<=0){
         map[ny][nx]=0;phase="victory";
-        msg="やった！ 遺跡の主を打ち破った！";
+        msg=KIT.victoryMsg;
         beep(523,0.16,0.1,WAVE);
         setTimeout(function(){beep(659,0.18,0.1,WAVE);},120);
         setTimeout(function(){beep(784,0.28,0.1,WAVE);},250);
       }else{
         var bdmg=CFG.difficulty==="hard"?4:CFG.difficulty==="easy"?2:3;
         player.hp-=bdmg;
-        msg="主に"+player.atk+"（残り"+bossHp+"）！ 反撃"+bdmg+"！";
-        if(player.hp<=0){player.hp=0;phase="gameover";msg="あと少しだった…";}
+        msg=KIT.bossName+"に"+player.atk+"（残りHP"+bossHp+"）！ 反撃"+bdmg+"！";
+        if(player.hp<=0){player.hp=0;phase="gameover";msg=KIT.defeatMsg;}
         render();return;
       }
     }
@@ -989,53 +1225,57 @@ ${buildMetaComment(meta)}
           }else if(cell===2){
             ctx.fillStyle=PAL.accent;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
             ctx.fillRect(tx+6,ty+6,TILE-12,TILE-12);ctx.strokeRect(tx+6,ty+6,TILE-12,TILE-12);
-            ctx.fillStyle=PAL.ink;ctx.font="bold 14px sans-serif";ctx.textAlign="center";ctx.fillText("扉",tx+22,ty+27);
+            ctx.fillStyle=PAL.ink;ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.doorName.slice(0,2),tx+22,ty+27);
           }else if(cell===3){
-            ctx.fillStyle="#2E6F4E";ctx.beginPath();ctx.arc(tx+22,ty+22,10,0,Math.PI*2);ctx.fill();
-            ctx.fillStyle="#FAF7F0";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText("草",tx+22,ty+26);
+            ctx.fillStyle="#2E6F4E";ctx.beginPath();ctx.arc(tx+22,ty+22,11,0,Math.PI*2);ctx.fill();
+            ctx.fillStyle="#FAF7F0";ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.itemShort||"薬",tx+22,ty+26);
           }else if(cell===4){
             ctx.fillStyle=PAL.accent;ctx.strokeStyle=PAL.ink;ctx.lineWidth=1.8;
             ctx.beginPath();ctx.arc(tx+18,ty+22,7,0,Math.PI*2);ctx.fill();ctx.stroke();
             ctx.fillRect(tx+24,ty+20,10,4);
           }else if(cell===5){
             ctx.fillStyle=PAL.hazard;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-            ctx.beginPath();ctx.arc(tx+22,ty+25,12,0,Math.PI*2);ctx.fill();ctx.stroke();
-            ctx.fillStyle=PAL.surface;ctx.beginPath();ctx.arc(tx+18,ty+23,2,0,Math.PI*2);ctx.arc(tx+26,ty+23,2,0,Math.PI*2);ctx.fill();
+            if(CFG.style.characterShape==="sharp-pixel"){
+              ctx.fillRect(tx+10,ty+12,24,22);ctx.strokeRect(tx+10,ty+12,24,22);
+              ctx.fillStyle=PAL.surface;ctx.fillRect(tx+15,ty+18,4,4);ctx.fillRect(tx+25,ty+18,4,4);
+            }else{
+              ctx.beginPath();ctx.arc(tx+22,ty+25,12,0,Math.PI*2);ctx.fill();ctx.stroke();
+              ctx.fillStyle=PAL.surface;ctx.beginPath();ctx.arc(tx+18,ty+23,2,0,Math.PI*2);ctx.arc(tx+26,ty+23,2,0,Math.PI*2);ctx.fill();
+            }
           }else if(cell===6){
             ctx.fillStyle=PAL.hazard;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW+0.5;
-            ctx.beginPath();ctx.roundRect(tx+4,ty+4,TILE-8,TILE-8,8);ctx.fill();ctx.stroke();
-            ctx.fillStyle=PAL.surface;ctx.font="bold 12px sans-serif";ctx.textAlign="center";ctx.fillText("主",tx+22,ty+26);
+            ctx.beginPath();ctx.roundRect(tx+4,ty+4,TILE-8,TILE-8,CFG.style.characterShape==="sharp-pixel"?2:9);ctx.fill();ctx.stroke();
+            ctx.fillStyle=PAL.surface;ctx.font="bold 11px sans-serif";ctx.textAlign="center";ctx.fillText(KIT.bossName.slice(0,2),tx+22,ty+26);
           }
         }
       }
-      // Player
+      // Player using selected art-style character silhouette
       var px=OX+player.x*TILE+22,py=OY+player.y*TILE+22;
-      ctx.fillStyle=PAL.primary;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-      ctx.beginPath();ctx.arc(px,py,14,0,Math.PI*2);ctx.fill();ctx.stroke();
-      ctx.fillStyle=PAL.surface;ctx.beginPath();ctx.arc(px-4,py-2,2.2,0,Math.PI*2);ctx.arc(px+4,py-2,2.2,0,Math.PI*2);ctx.fill();
+      drawHeroSprite(ctx,px,py,13,PAL,LW,CFG.style.characterShape||"round-chibi");
     }
 
     // Message window
     ctx.fillStyle=PAL.surface;ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
     ctx.beginPath();ctx.roundRect(58,354,484,48,6);ctx.fill();ctx.stroke();
-    ctx.fillStyle=PAL.ink;ctx.font="bold 13px sans-serif";ctx.textAlign="left";
+    ctx.fillStyle=PAL.ink;ctx.textAlign="left";
+    fitText(ctx,msg,452,13,"sans-serif");
     ctx.fillText(msg,74,383);
 
     if(phase==="title"){
       ctx.fillStyle=PAL.surface+"F0";ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-      ctx.beginPath();ctx.roundRect(125,108,350,185,10);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(110,108,380,185,10);ctx.fill();ctx.stroke();
       ctx.fillStyle=PAL.ink;ctx.textAlign="center";
-      ctx.font="bold 24px serif";ctx.fillText(CFG.title,W/2,155);
-      ctx.font="13px sans-serif";ctx.fillText("矢印キー / 十字ボタンで探索しよう",W/2,190);
-      ctx.fillStyle=PAL.primary;ctx.beginPath();ctx.roundRect(218,220,164,38,6);ctx.fill();
+      fitText(ctx,CFG.title,344,23,"serif");ctx.fillText(CFG.title,W/2,155);
+      ctx.font="13px sans-serif";ctx.fillText("主人公 "+CFG.heroName+" ／ 目標 "+KIT.bossName,W/2,190);
+      ctx.fillStyle=PAL.primary;ctx.beginPath();ctx.roundRect(200,220,200,38,6);ctx.fill();
       ctx.fillStyle=PAL.surface;ctx.font="bold 15px sans-serif";ctx.fillText("冒険をはじめる",W/2,244);
     }else if(phase==="victory"||phase==="gameover"){
       ctx.fillStyle=PAL.surface+"F0";ctx.strokeStyle=PAL.ink;ctx.lineWidth=LW;
-      ctx.beginPath();ctx.roundRect(140,115,320,170,10);ctx.fill();ctx.stroke();
+      ctx.beginPath();ctx.roundRect(130,115,340,170,10);ctx.fill();ctx.stroke();
       ctx.fillStyle=phase==="victory"?PAL.primary:PAL.hazard;ctx.textAlign="center";
-      ctx.font="bold 24px serif";ctx.fillText(phase==="victory"?"討伐クリア！":"力尽きた…",W/2,162);
+      ctx.font="bold 24px serif";ctx.fillText(phase==="victory"?"討伐クリア！":"ここで敗退…",W/2,162);
       ctx.fillStyle=PAL.ink;ctx.font="13px sans-serif";ctx.fillText("LV "+player.lv+" ／ 残りHP "+player.hp,W/2,196);
-      ctx.fillStyle=PAL.secondary;ctx.beginPath();ctx.roundRect(220,218,160,36,6);ctx.fill();
+      ctx.fillStyle=PAL.secondary;ctx.beginPath();ctx.roundRect(210,218,180,36,6);ctx.fill();
       ctx.fillStyle=PAL.surface;ctx.font="bold 14px sans-serif";ctx.fillText("もう一度挑む",W/2,241);
     }
     hudStat.textContent="HP "+player.hp+"/"+player.maxHp+" | LV "+player.lv+" | 鍵 "+player.keys;

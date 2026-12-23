@@ -35,9 +35,15 @@ export function CustomEditPanel({
   return (
     <div className="panel-col">
       <div className="sticky-note">
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6, flexWrap: "wrap" }}>
           <strong style={{ fontSize: 12.5 }}>付箋で改造指示（自由生成）</strong>
-          <span className="badge edit">{title}</span>
+          <span
+            className="badge edit"
+            style={{ maxWidth: 165, overflow: "hidden", textOverflow: "ellipsis" }}
+            title={title}
+          >
+            {title}
+          </span>
         </div>
         <textarea
           id="custom-chat-input"

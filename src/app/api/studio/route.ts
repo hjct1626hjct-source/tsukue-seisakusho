@@ -19,6 +19,8 @@ import {
   CUSTOM_PROPOSALS_JSON_SCHEMA,
 } from "@/studio/custom-types";
 
+export const dynamic = "force-dynamic";
+
 const callTimestamps: number[] = [];
 
 function checkRateLimit(): boolean {
@@ -34,15 +36,30 @@ function checkRateLimit(): boolean {
 }
 
 /**
- * Strips any potential API key / token substrings before returning errors to client.
+ * Strips any potential API key / token substrings and classifies common Gemini errors clearly.
  */
-function sanitizeError(err: unknown): string {
+function sanitizeError(err: unknown, model?: string, timeoutMs?: number): string {
   const raw = err instanceof Error ? err.message : String(err ?? "unknown error");
-  return raw
+  const redacted = raw
     .replace(/AIza[0-9A-Za-z_-]{10,}/g, "[REDACTED]")
     .replace(/AQ\.[0-9A-Za-z_.-]{10,}/g, "[REDACTED]")
-    .replace(/[A-Za-z0-9+/=_-]{36,}/g, "[REDACTED]")
-    .slice(0, 120);
+    .replace(/[A-Za-z0-9+/=_-]{36,}/g, "[REDACTED]");
+  if (/timeout|aborted|AbortError/i.test(redacted)) {
+    return `タイムアウト（${Math.round((timeoutMs ?? GEMINI_TIMEOUT_MS) / 1000)}秒超過・モデル:${model ?? DEFAULT_GEMINI_MODEL}）`;
+  }
+  if (/429|RESOURCE_EXHAUSTED|rate|quota/i.test(redacted)) {
+    return `レート制限/クォータ超過（${redacted.slice(0, 80)}）`;
+  }
+  if (/401|403|API_KEY_INVALID|PERMISSION_DENIED|unauthenticated/i.test(redacted)) {
+    return `APIキー認証エラー（Netlify環境変数 GEMINI_API_KEY を確認）`;
+  }
+  if (/404|NOT_FOUND|model.*not found/i.test(redacted)) {
+    return `モデル未対応（${model ?? DEFAULT_GEMINI_MODEL}）`;
+  }
+  if (/JSON|Unexpected token|SyntaxError/i.test(redacted)) {
+    return `スキーマ/JSON解析エラー（${redacted.slice(0, 70)}）`;
+  }
+  return redacted.slice(0, 120);
 }
 
 const requestSchema = z.object({
@@ -79,7 +96,8 @@ const CUSTOM_CODE_RULES = `【絶対条件：単体HTML5ゲーム安全規約】
 - <canvas> 描画 + Web Audio 合成音（初回操作で AudioContext.resume()、ミュートボタン付き）を使うこと。
 - タイトル画面→プレイ画面→リザルト画面→リトライを必ず実装すること。
 - スマホ用タッチボタン（pointerdown / pointerup）とキーボード操作の両方を実装すること。
-- 紫〜青グラデーション、発光ネオン、ガラス風カードは禁止。必ず指定された絵柄（palette, lineWidth, texture）を使うこと。
+- お題の世界観（主人公名・敵名・アイテム名・マップ/ステージ構造・台詞・勝利/敗北メッセージ）を必ず固有に作り込み、「ハル」「スライム」「遺跡の主」「テストゲーム」等の汎用テンプレ使い回しや文字化け・重複語（「敗北！！1 敗北」等）を絶対に出さないこと。
+- 紫〜青グラデーション、発光ネオン、ガラス風カードは禁止。必ず指定された絵柄（palette, lineWidth, texture, characterShape, strokeStyle）を使うこと。
 - 禁止事項（静的検査で即却下）：fetch / XMLHttpRequest / WebSocket / EventSource / sendBeacon / 外部URL(http/https) / <script src> / <link href> / @import / import() / localStorage / sessionStorage / indexedDB / document.cookie / window.top / top.location / parent.location / window.open / eval / new Function。`;
 
 function pickModel(requested?: string): string {
@@ -98,11 +116,16 @@ function resolveCustomTimeoutMs(): number {
 }
 
 export async function GET() {
-  const configured = Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.trim().length > 0);
+  const key = process.env.GEMINI_API_KEY?.trim() ?? "";
+  const configured = key.length > 0;
   return NextResponse.json({
     configured,
     defaultModel: DEFAULT_GEMINI_MODEL,
     availableModels: AVAILABLE_GEMINI_MODELS,
+    timeouts: {
+      standardMs: GEMINI_TIMEOUT_MS,
+      customCodeMs: resolveCustomTimeoutMs(),
+    },
   });
 }
 
@@ -113,7 +136,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: false,
       fallback: true,
-      reason: "GEMINI_API_KEY未設定",
+      reason: "GEMINI_API_KEY未設定（サーバー環境変数に未登録）",
     });
   }
 
@@ -141,7 +164,7 @@ export async function POST(req: Request) {
     return NextResponse.json({
       ok: false,
       fallback: true,
-      reason: "呼び出し上限（レート制限）",
+      reason: "呼び出し上限（レート制限：1分30回）",
     });
   }
 
@@ -160,14 +183,14 @@ export async function POST(req: Request) {
   } else if (body.action === "proposeCustomConcepts") {
     schema = CUSTOM_PROPOSALS_JSON_SCHEMA as unknown as Record<string, unknown>;
     inputPrompt = `お題: 「${body.themePrompt ?? "ひと工夫あるミニゲーム"}」
-これは「自由生成モード（コードごと新規作成）」です。リズム・落ち物・パズル・ミニRPG・独自ルールなど、ルール・操作・勝利条件が明確に違う3案を作成してください。
-各案には controlsSummary / ruleSummary / winCondition / heroName / heroQuote / plannerNote を簡潔な日本語で入れてください。`;
+これは「自由生成モード（コードごと新規作成）」です。お題の世界観（登場人物・敵・舞台・アイテム）を活かした、ルール・操作・勝利条件が明確に違う3案を作成してください。
+汎用名（「ハル」「小さな旅」等）の使い回しは禁止です。各案に controlsSummary / ruleSummary / winCondition / heroName / heroQuote / plannerNote を簡潔な日本語で入れてください。`;
   } else if (body.action === "generateCustomGame") {
     schema = CUSTOM_GAME_HTML_JSON_SCHEMA as unknown as Record<string, unknown>;
     inputPrompt = `お題: 「${body.themePrompt ?? ""}」
 採用企画: ${JSON.stringify(body.proposal ?? {})}
 採用絵柄: ${JSON.stringify(body.artStyle ?? {})}
-この企画と絵柄をそのまま反映した、本当に遊べて面白い単体HTML5 Canvasゲームを \`html\` フィールドに出力してください。
+このお題・企画・絵柄（キャラ造形・線のタッチ・背景質感・配色）をそのままコードに反映した、本当に遊べて面白い固有の単体HTML5 Canvasゲームを \`html\` フィールドに出力してください。
 ${CUSTOM_CODE_RULES}`;
   } else if (body.action === "repairCustomGame") {
     schema = CUSTOM_GAME_HTML_JSON_SCHEMA as unknown as Record<string, unknown>;
@@ -285,7 +308,7 @@ ${CUSTOM_CODE_RULES}`;
     return NextResponse.json({
       ok: false,
       fallback: true,
-      reason: `Gemini切替: ${sanitizeError(err)}`,
+      reason: `Gemini切替: ${sanitizeError(err, model, timeoutMs)}`,
     });
   }
 }

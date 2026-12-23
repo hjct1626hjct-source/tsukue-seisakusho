@@ -464,7 +464,7 @@ export class HybridStudioAdapter implements StudioAdapter {
         }
       }
 
-      const fallbackHtml = buildLocalCustomGameHtml(proposal, artStyle);
+      const fallbackHtml = buildLocalCustomGameHtml(proposal, artStyle, undefined, themePrompt);
       const latencyMs = Date.now() - start;
       const reason = resp.reason ?? "自作テンプレートへ自動切替";
       this.record("自由ゲーム生成", "local", "local-custom-template-v1", latencyMs, true, reason);
@@ -486,7 +486,7 @@ export class HybridStudioAdapter implements StudioAdapter {
       };
     }
 
-    const html = buildLocalCustomGameHtml(proposal, artStyle);
+    const html = buildLocalCustomGameHtml(proposal, artStyle, undefined, themePrompt);
     const latencyMs = Date.now() - start;
     this.record("自由ゲーム生成", "local", "local-custom-template-v1", latencyMs, false);
     return {

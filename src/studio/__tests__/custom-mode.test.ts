@@ -202,4 +202,25 @@ describe("custom mode routing, art styles, static guard, and local templates", (
     expect(badJson.reason).toContain("静的検査NG");
     expect(Array.isArray(badJson.issues)).toBe(true);
   });
+
+  it("tailors RPG world, hero, enemies, and distinct art-style shapes to prompt like RPGワンピースのゲーム", async () => {
+    const proposals = buildLocalCustomProposals("RPGワンピースのゲーム");
+    const rpgProp = proposals.find((p) => p.genreHint === "rpg")!;
+    expect(rpgProp.heroName).toBe("ルカ");
+    expect(rpgProp.title).not.toContain("ハル");
+    expect(rpgProp.ruleSummary).toContain("海兵隊");
+
+    const [styleA, styleB] = buildArtStyleOptions("RPGワンピースのゲーム");
+    expect(styleA.characterShape).not.toBe(styleB.characterShape);
+    expect(styleA.strokeStyle).not.toBe(styleB.strokeStyle);
+
+    const html = buildLocalCustomGameHtml(rpgProp, styleA, undefined, "RPGワンピースのゲーム");
+    expect(html).toContain("ルカ");
+    expect(html).toContain("海兵隊");
+    expect(html).toContain("鉄腕の海賊団長");
+    expect(html).toContain("黄金の羅針盤");
+    expect(html).not.toContain("ハル");
+    expect(html).not.toContain("敗北！！1");
+    expect(validateCustomGameHtml(html).ok).toBe(true);
+  });
 });

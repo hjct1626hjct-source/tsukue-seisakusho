@@ -35,15 +35,60 @@ export function shouldRecommendCustomMode(themePrompt: string): boolean {
 export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtStyleOption] {
   const t = themePrompt.trim();
 
+  if (/海|船|海賊|ワンピース|島|宝/.test(t)) {
+    return [
+      {
+        id: "style-a",
+        name: "航海日誌の墨彩調",
+        description: "砂浜色の古紙に太めの二重墨線（2.6px）、丸っこい手描きキャラと波模様の冒険絵柄。",
+        lineWidth: 2.6,
+        texture: "woodcut-lines",
+        soundMood: "marimba",
+        characterShape: "ink-brush",
+        strokeStyle: "double-ink",
+        palette: {
+          bg: "#F2E6CE",
+          surface: "#FAF4E6",
+          primary: "#C83E2B",
+          secondary: "#1F5C73",
+          accent: "#D9922B",
+          hazard: "#8E2820",
+          ink: "#2A2118",
+        },
+      },
+      {
+        id: "style-b",
+        name: "夜潮のドット図案調",
+        description: "深い紺碧の海図に角張ったレトロドット風の線（1.8px）、破線チョークと黄金アクセント。",
+        lineWidth: 1.8,
+        texture: "blueprint-grid",
+        soundMood: "chiptune",
+        characterShape: "sharp-pixel",
+        strokeStyle: "pixel-step",
+        palette: {
+          bg: "#163342",
+          surface: "#1F4457",
+          primary: "#F2C14E",
+          secondary: "#5AA3B8",
+          accent: "#E06D53",
+          hazard: "#D94E3B",
+          ink: "#F4EFE2",
+        },
+      },
+    ];
+  }
+
   if (/リズム|音ゲー|ビート|音楽|夜|星|祭り/.test(t)) {
     return [
       {
         id: "style-a",
         name: "和紙と朱印の版画調",
-        description: "生成り和紙に太めの墨線（2.5px）と朱肉・山吹のアクセント。昼の縁日や和楽器に合う読みやすさ。",
+        description: "生成り和紙に太めの二重墨線（2.5px）と丸みのある張り子風キャラ。昼の縁日に合う温かみ。",
         lineWidth: 2.5,
         texture: "paper-grain",
         soundMood: "marimba",
+        characterShape: "round-chibi",
+        strokeStyle: "double-ink",
         palette: {
           bg: "#F4EDE0",
           surface: "#FAF7F0",
@@ -57,10 +102,12 @@ export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtS
       {
         id: "style-b",
         name: "黒板とチョーク調",
-        description: "深い濃緑の黒板地に細めのチョーク線（1.8px）と生成り・琥珀・水色。夜のライブ感と明暗差がくっきり。",
+        description: "濃緑の黒板地に細めの破線チョーク（1.8px）と切り絵風の角張りシルエット。明暗差がくっきり。",
         lineWidth: 1.8,
         texture: "chalk-dust",
         soundMood: "chiptune",
+        characterShape: "sharp-pixel",
+        strokeStyle: "dashed-chalk",
         palette: {
           bg: "#263632",
           surface: "#314540",
@@ -79,10 +126,12 @@ export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtS
       {
         id: "style-a",
         name: "陽だまりクラフト紙",
-        description: "明るい生成り紙に優しい太線（2.5px）、苔緑・柿色・山吹の落ち着いた菓子色。",
+        description: "明るい生成り紙に優しい太線（2.5px）と丸みのある切り紙キャラ。落ち着いた和菓子色。",
         lineWidth: 2.5,
         texture: "paper-grain",
         soundMood: "kalimba",
+        characterShape: "paper-cutout",
+        strokeStyle: "solid",
         palette: {
           bg: "#F6F0E3",
           surface: "#FFFDF7",
@@ -96,10 +145,12 @@ export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtS
       {
         id: "style-b",
         name: "青写真ノート調",
-        description: "藍鉄の方眼シートに均一な製図線（1.6px）。駒の境界と連鎖ラインが一瞬で判別できる整然さ。",
+        description: "藍鉄の方眼シートに均一なドット製図線（1.6px）と角型ブロックキャラ。連鎖が一目で分かる整然さ。",
         lineWidth: 1.6,
         texture: "blueprint-grid",
         soundMood: "synth-soft",
+        characterShape: "sharp-pixel",
+        strokeStyle: "pixel-step",
         palette: {
           bg: "#1E4252",
           surface: "#265063",
@@ -118,10 +169,12 @@ export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtS
       {
         id: "style-a",
         name: "古地図と羽ペン調",
-        description: "羊皮紙の背景に太めの墨線（2.5px）、苔緑・煉瓦赤・真鍮金。手描き地図を歩くような温かみ。",
+        description: "羊皮紙に太めの二重墨線（2.5px）と丸頭巾の冒険者シルエット。手描き地図を歩く温かみ。",
         lineWidth: 2.5,
         texture: "woodcut-lines",
         soundMood: "kalimba",
+        characterShape: "ink-brush",
+        strokeStyle: "double-ink",
         palette: {
           bg: "#EFE4CC",
           surface: "#F9F3E5",
@@ -134,11 +187,13 @@ export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtS
       },
       {
         id: "style-b",
-        name: "石板と灯火調",
-        description: "落ち着いた炭灰の石板に明瞭な縁取り（2px）と松明の琥珀・鉄青。洞窟の探索感が出る配色。",
+        name: "石板と灯火ドット調",
+        description: "炭灰の石板に角張ったレトロドット造形と破線チョーク（2px）。松明の琥珀が映える探索感。",
         lineWidth: 2.0,
         texture: "chalk-dust",
         soundMood: "chiptune",
+        characterShape: "sharp-pixel",
+        strokeStyle: "pixel-step",
         palette: {
           bg: "#2D2A26",
           surface: "#3D3832",
@@ -156,10 +211,12 @@ export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtS
     {
       id: "style-a",
       name: "制作机の紙と墨",
-      description: "生成り紙にしっかりした墨線（2.5px）と朱・藍・山吹。長時間遊んでも目が疲れにくい定番絵柄。",
+      description: "生成り紙にしっかりした二重墨線（2.5px）と丸みのある手描きキャラ。目が疲れにくい定番絵柄。",
       lineWidth: 2.5,
       texture: "paper-grain",
       soundMood: "marimba",
+      characterShape: "round-chibi",
+      strokeStyle: "double-ink",
       palette: {
         bg: "#F5EFE2",
         surface: "#FAF7F0",
@@ -172,11 +229,13 @@ export function buildArtStyleOptions(themePrompt: string): [ArtStyleOption, ArtS
     },
     {
       id: "style-b",
-      name: "方眼設計図ノート",
-      description: "薄い藍灰の方眼紙にシャープな細線（1.6px）。図形の輪郭や当たり判定がくっきり見える絵柄。",
+      name: "方眼設計図ドット調",
+      description: "薄い藍灰の方眼紙に細めの製図線（1.6px）と角張ったドット風キャラ。輪郭と判定がくっきり。",
       lineWidth: 1.6,
       texture: "blueprint-grid",
       soundMood: "chiptune",
+      characterShape: "sharp-pixel",
+      strokeStyle: "pixel-step",
       palette: {
         bg: "#E4ECEF",
         surface: "#F4F8F9",

@@ -13,6 +13,8 @@ export type ArtTextureKind =
   | "clean-flat";
 
 export type SoundMoodKind = "marimba" | "chiptune" | "kalimba" | "synth-soft";
+export type CharacterShapeKind = "round-chibi" | "sharp-pixel" | "ink-brush" | "paper-cutout";
+export type StrokeTouchKind = "solid" | "double-ink" | "dashed-chalk" | "pixel-step";
 
 export interface ArtStylePalette {
   bg: string;
@@ -31,6 +33,8 @@ export interface ArtStyleOption {
   lineWidth: number;
   texture: ArtTextureKind;
   soundMood: SoundMoodKind;
+  characterShape?: CharacterShapeKind;
+  strokeStyle?: StrokeTouchKind;
   palette: ArtStylePalette;
 }
 

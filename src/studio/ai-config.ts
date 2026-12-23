@@ -1,25 +1,25 @@
 /**
  * Gemini API モデル設定（定数として1か所に集約）。
  * 公式 Interactions API ドキュメント（Supported models & agents）で実在確認済み:
- *   gemini-4-hydrogen / gemini-4-neon / gemini-3.8-flash / gemini-3.5-flash-lite
- * UIの設定ポップオーバーから選択モデルを変更可能。
+ *   gemini-3.8-flash / gemini-4-hydrogen / gemini-4-neon / gemini-3.5-flash-lite
+ * 高速応答を優先し既定は gemini-3.8-flash、UIの設定ポップオーバーから変更可能。
  */
-export const DEFAULT_GEMINI_MODEL = "gemini-4-hydrogen";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 
 export const AVAILABLE_GEMINI_MODELS = [
+  "gemini-3.8-flash",
   "gemini-4-hydrogen",
   "gemini-4-neon",
-  "gemini-3.8-flash",
   "gemini-3.5-flash-lite",
 ] as const;
 
 export type GeminiModelId = (typeof AVAILABLE_GEMINI_MODELS)[number];
 
-/** 堅牢モードの短文JSONパッチ用タイムアウト（Netlify無料枠10秒制限の手前） */
-export const GEMINI_TIMEOUT_MS = 8_500;
+/** 堅牢モードの短文JSONパッチ用タイムアウト */
+export const GEMINI_TIMEOUT_MS = 9_000;
 
-/** 自由生成モードのコード生成用タイムアウト（デフォルト9.2秒、サーバー環境変数で延長可） */
-export const GEMINI_CUSTOM_GAME_TIMEOUT_MS = 9_200;
+/** 自由生成モードの単体HTML生成用タイムアウト（サーバー環境変数で上書き可） */
+export const GEMINI_CUSTOM_GAME_TIMEOUT_MS = 20_000;
 
 /** 自由生成HTMLの最大バイトサイズ */
 export const CUSTOM_GAME_MAX_HTML_BYTES = 180_000;
